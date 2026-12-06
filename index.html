@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Leandrito">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>html,body{margin:0}img{max-width:100%}[hidden]{display:none!important}:root{padding-top:env(safe-area-inset-top,0px)}</style>
+</head>
+<body>
+<title>Horarios de Leandrito</title>
+<style>
+  /* Layout: one focus card that morphs with the baby's state (awake → asleep → night), a short "next up" list, a log strip; everything else behind a bottom tab bar and sheets. */
+  :root {
+    --bg: #f2f2f7; --surface: #ffffff; --fg: #000000; --muted: #8e8e93; --line: #e5e5ea; --fill: #e9e9eb; --fill2: #f2f2f7;
+    --accent: #007aff; --accent-soft: #e5f1ff; --sleep: #5e5ce6; --sleep-deep: #4b49c2; --sleep-soft: #eceafc; --food: #ff9500; --food-soft: #fff1dd;
+    --warn: #ff3b30; --warn-soft: #ffe5e3; --green: #34c759; --night: #1c1c1e; --night-fg: #f2f2f7; --scrim: rgba(0,0,0,0.35);
+    --shadow: 0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.05);
+    --tabbar: rgba(249,249,249,0.86);
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "Segoe UI", Roboto, system-ui, sans-serif;
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #000000; --surface: #1c1c1e; --fg: #ffffff; --muted: #8d8d93; --line: #38383a; --fill: #3a3a3c; --fill2: #2c2c2e;
+      --accent: #0a84ff; --accent-soft: #0e2a4a; --sleep: #6e6cf0; --sleep-deep: #5553d6; --sleep-soft: #26254a; --food: #ff9f0a; --food-soft: #3d2a0c;
+      --warn: #ff453a; --warn-soft: #3f1d1a; --green: #30d158; --night: #0f0f14; --night-fg: #e5e5ea; --scrim: rgba(0,0,0,0.6); --shadow: none; --tabbar: rgba(22,22,24,0.86);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #000000; --surface: #1c1c1e; --fg: #ffffff; --muted: #8d8d93; --line: #38383a; --fill: #3a3a3c; --fill2: #2c2c2e;
+    --accent: #0a84ff; --accent-soft: #0e2a4a; --sleep: #6e6cf0; --sleep-deep: #5553d6; --sleep-soft: #26254a; --food: #ff9f0a; --food-soft: #3d2a0c;
+    --warn: #ff453a; --warn-soft: #3f1d1a; --green: #30d158; --night: #0f0f14; --night-fg: #e5e5ea; --scrim: rgba(0,0,0,0.6); --shadow: none; --tabbar: rgba(22,22,24,0.86);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { height: 100%; }
+  body {
+    background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 17px; line-height: 1.35; -webkit-font-smoothing: antialiased;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 8px calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+  button { font: inherit; color: inherit; border: none; background: none; cursor: pointer; padding: 0; }
+  .wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+
+  .top { max-width: 520px; margin: 0 auto 18px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding-top: 6px; }
+  .top h1 { font-size: 34px; font-weight: 800; letter-spacing: -0.6px; margin: 0; line-height: 1; }
+  .top .sub { color: var(--muted); font-size: 14px; margin-top: 6px; }
+  .iconbtn { width: 38px; height: 38px; border-radius: 50%; background: var(--fill); display: inline-flex; align-items: center; justify-content: center; flex: none; transition: transform 0.2s var(--ease), background 0.2s; }
+  .iconbtn:active { transform: scale(0.92); }
+  .iconbtn svg { width: 20px; height: 20px; stroke: var(--fg); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  :where(button, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* focus card */
+  .focus { border-radius: 24px; padding: 22px 20px 18px; background: var(--surface); color: var(--fg); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 14px; overflow: hidden; position: relative;
+    transition: background 0.5s var(--ease), color 0.5s var(--ease); }
+  .focus.asleep { background: var(--sleep); color: #fff; }
+  .focus.night { background: var(--night); color: var(--night-fg); }
+  .focus .eyebrow { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.7; display: flex; align-items: center; gap: 8px; }
+  .focus .eyebrow svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .focus .eyebrow .live { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+  .focus.asleep .eyebrow .live { background: #fff; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(52,199,89,0.5); } 70% { box-shadow: 0 0 0 8px rgba(52,199,89,0); } 100% { box-shadow: 0 0 0 0 rgba(52,199,89,0); } }
+  .focus .big { font-size: 40px; font-weight: 800; letter-spacing: -1px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .focus .big small { font-size: 18px; font-weight: 600; letter-spacing: -0.2px; margin-left: 4px; opacity: 0.8; }
+  .focus .lead { font-size: 16px; line-height: 1.4; opacity: 0.85; }
+  .focus .lead b { font-weight: 700; opacity: 1; font-variant-numeric: tabular-nums; }
+  .bar { height: 6px; border-radius: 3px; background: var(--fill); overflow: hidden; }
+  .focus.asleep .bar, .focus.night .bar { background: rgba(255,255,255,0.22); }
+  .bar > div { height: 100%; border-radius: 3px; background: var(--accent); transition: width 0.8s var(--ease), background 0.4s; }
+  .bar > div.over { background: var(--warn); }
+  .focus.asleep .bar > div { background: #fff; }
+  .barlbl { display: flex; justify-content: space-between; font-size: 12px; opacity: 0.7; font-variant-numeric: tabular-nums; margin-top: -8px; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+  .btn { flex: 1 1 140px; min-height: 50px; border-radius: 14px; font-weight: 600; font-size: 17px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: transform 0.18s var(--ease), background 0.2s, opacity 0.2s; }
+  .btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .btn:active { transform: scale(0.97); }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .focus.asleep .btn.primary { background: #fff; color: var(--sleep-deep); }
+  .focus.night .btn.primary { background: var(--night-fg); color: var(--night); }
+  .btn.block { flex: none; width: 100%; }
+  .btn.secondary { background: var(--fill); color: var(--fg); flex: 0 1 auto; padding: 0 18px; }
+  .focus.asleep .btn.secondary, .focus.night .btn.secondary { background: rgba(255,255,255,0.16); color: inherit; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .chip { font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums; padding: 9px 14px; border-radius: 999px; background: var(--fill); color: var(--fg); transition: transform 0.18s var(--ease), background 0.2s, color 0.2s; }
+  .chip:active { transform: scale(0.95); }
+  .chip.on { background: var(--accent); color: #fff; }
+  .chip.ghost { background: transparent; color: var(--accent); padding: 6px 8px; }
+  .focus.asleep .chip.ghost, .focus.night .chip.ghost { color: inherit; opacity: 0.85; }
+  .seg { display: inline-flex; background: var(--fill); border-radius: 10px; padding: 2px; gap: 2px; align-items: center; }
+  .focus.asleep .seg, .focus.night .seg { background: rgba(255,255,255,0.16); }
+  .seg button { font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 8px; white-space: nowrap; transition: background 0.25s var(--ease), box-shadow 0.25s; }
+  .seg button.on { background: var(--surface); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+  .segrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; opacity: 0.9; flex-wrap: wrap; }
+
+  /* morph */
+  .morph { display: grid; }
+  .morph > * { grid-area: 1 / 1; }
+  .in { animation: rise 0.42s var(--ease) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px) scale(0.985); } to { opacity: 1; transform: none; } }
+  .fade { animation: fade 0.35s var(--ease) both; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+  /* sections */
+  .sec { display: flex; flex-direction: column; gap: 8px; }
+  .sec h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0; padding: 0 4px; font-weight: 600; display: flex; justify-content: space-between; align-items: baseline; }
+  .sec h2 button { color: var(--accent); text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 500; }
+  .card { background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); overflow: hidden; }
+  .cell { display: flex; align-items: center; gap: 12px; padding: 12px 16px; min-height: 50px; width: 100%; text-align: left; }
+  .cell + .cell { border-top: 0.5px solid var(--line); }
+  .cell .lbl { flex: 1; min-width: 0; font-size: 16px; font-weight: 500; } .cell .lbl small { display: block; font-size: 13px; color: var(--muted); font-weight: 400; margin-top: 1px; }
+  .cell .val { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 15px; text-align: right; white-space: nowrap; }
+  .cell .val.strong { color: var(--fg); font-weight: 600; font-size: 16px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; } .dot.sleep { background: var(--sleep); } .dot.food { background: var(--food); }
+  .tcol { width: 82px; flex: none; font-weight: 600; font-variant-numeric: tabular-nums; font-size: 15px; line-height: 1.15; white-space: nowrap; }
+  .tcol small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+  .cell.past { opacity: 0.45; } .cell.next { background: var(--accent-soft); }
+  .pill { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 7px; border-radius: 999px; background: var(--accent); color: #fff; }
+  .pill.real { background: var(--green); }
+  .note { border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.4; display: flex; flex-direction: column; gap: 2px; }
+  .note.warn { background: var(--warn-soft); } .note.info { background: var(--accent-soft); } .note b { font-weight: 600; }
+  .logchips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 4px 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .logchips::-webkit-scrollbar { display: none; }
+  .logchip { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); font-size: 14px; transition: transform 0.18s var(--ease); }
+  .logchip:active { transform: scale(0.96); }
+  .logchip b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .logchip.empty { color: var(--muted); border: 1px dashed var(--line); background: transparent; box-shadow: none; }
+
+  .strip { display: flex; height: 30px; border-radius: 9px; overflow: hidden; font-size: 11px; font-weight: 600; }
+  .strip > div { display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; min-width: 0; padding: 0 4px; transition: width 0.6s var(--ease); }
+  .strip .awake { background: var(--accent-soft); color: var(--accent); } .strip .asleep { background: var(--sleep); color: #fff; } .strip .night { background: var(--night); color: var(--night-fg); }
+  .ticks { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; padding: 0 2px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat { background: var(--fill2); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+  .stat .k { font-size: 12px; color: var(--muted); } .stat .v { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pad { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .foot { font-size: 13px; color: var(--muted); padding: 0 4px; line-height: 1.4; }
+  .empty { padding: 28px 16px; text-align: center; color: var(--muted); font-size: 15px; }
+
+  /* tab bar */
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--tabbar); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border-top: 0.5px solid var(--line);
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-top: 6px; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .tabs { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 500; color: var(--muted); padding: 4px 0; transition: color 0.25s var(--ease); }
+  .tab svg { width: 26px; height: 26px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.3s var(--ease); }
+  .tab.on { color: var(--accent); } .tab.on svg { transform: translateY(-1px) scale(1.06); }
+  .tab:active svg { transform: scale(0.9); }
+
+  /* sheet */
+  .scrim { position: fixed; inset: 0; background: var(--scrim); z-index: 30; opacity: 0; transition: opacity 0.3s var(--ease); }
+  .scrim.show { opacity: 1; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; background: var(--bg); border-radius: 22px 22px 0 0; max-height: 90%; overflow-y: auto; transform: translateY(100%); transition: transform 0.38s var(--ease);
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 8px calc(24px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 16px; }
+  .sheet.show { transform: none; }
+  .sheet.small { background: var(--surface); }
+  .grab { width: 36px; height: 5px; border-radius: 3px; background: var(--fill); margin: 0 auto 2px; }
+  .sheet h3 { font-size: 22px; font-weight: 700; margin: 0; display: flex; justify-content: space-between; align-items: center; letter-spacing: -0.3px; }
+  .sheet h3 button { color: var(--accent); font-weight: 600; font-size: 17px; }
+  .sheet .hint { color: var(--muted); font-size: 14px; margin-top: -8px; line-height: 1.4; }
+  .timebig { display: flex; justify-content: center; }
+  .field { display: flex; flex-direction: column; gap: 10px; padding: 12px 0; }
+  .field + .field { border-top: 0.5px solid var(--line); }
+  .flabel { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); display: flex; justify-content: space-between; }
+  .flabel span { font-weight: 400; text-transform: none; letter-spacing: 0; }
+  input[type="time"], input[type="date"], input[type="number"] { font: inherit; font-weight: 600; font-variant-numeric: tabular-nums; padding: 8px 12px; border: none; border-radius: 12px; background: var(--fill); color: var(--fg); min-width: 0; max-width: 100%; }
+  input[type="time"].huge { font-size: 34px; font-weight: 700; padding: 10px 18px; letter-spacing: -0.5px; }
+  input[type="number"] { width: 64px; text-align: center; -moz-appearance: textfield; }
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .seg input[type="number"] { background: transparent; padding: 4px; }
+  .danger { color: var(--warn); font-weight: 500; text-align: center; padding: 12px; }
+  .pbtn { width: 100%; background: var(--surface); color: var(--warn); font-weight: 500; padding: 14px; border-radius: 16px; }
+
+  .view { animation: view 0.32s var(--ease) both; }
+  @keyframes view { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  @media (max-width: 380px) { .focus .big { font-size: 34px; } .top h1 { font-size: 30px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+
+<div id="root"></div>
+
+<script src="vendor/react.production.min.js"></script>
+<script src="vendor/react-dom.production.min.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
+<script>
+(function () {
+  var h = React.createElement;
+  var useState = React.useState, useEffect = React.useEffect, useMemo = React.useMemo, Frag = React.Fragment;
+
+  // ---- helpers ----
+  function toMin(str) { if (!str) return null; var p = str.split(":"); var a = parseInt(p[0], 10), b = parseInt(p[1], 10); if (isNaN(a) || isNaN(b)) return null; return a * 60 + b; }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function fmt(m) { if (m == null) return "—"; m = Math.round(m); var hh = Math.floor(m / 60) % 24, mm = m % 60; var ap = hh < 12 ? "am" : "pm"; var h12 = hh % 12; if (h12 === 0) h12 = 12; return h12 + ":" + pad(mm) + " " + ap; }
+  function fmt24(m) { m = Math.round(m); return pad(Math.floor(m / 60) % 24) + ":" + pad(m % 60); }
+  function round5(m) { return Math.round(m / 5) * 5; }
+  function dur(m) { m = Math.round(m); var hh = Math.floor(m / 60), mm = m % 60; if (hh === 0) return mm + " min"; if (mm === 0) return hh + " h"; return hh + " h " + mm + " min"; }
+  function hrs(m) { var x = m / 60; return (Math.round(x * 4) / 4).toString().replace(".", ",") + " h"; }
+  function nowMin() { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+  function today() { var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function monthsSince(iso) {
+    if (!iso) return null; var p = iso.split("-"); var y = +p[0], mo = +p[1] - 1, d = +p[2]; if (!y || isNaN(mo) || !d) return null;
+    var n = new Date(); var m = (n.getFullYear() - y) * 12 + (n.getMonth() - mo); if (n.getDate() < d) m -= 1; return m < 0 ? 0 : m;
+  }
+
+  var storeKey = "horario-bebe-v5";
+  function load() { try { var s = localStorage.getItem(storeKey); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+  function save(obj) { try { localStorage.setItem(storeKey, JSON.stringify(obj)); } catch (e) {} }
+  function rollover(saved) {
+    var d = today();
+    if (saved.date && saved.date !== d) {
+      var hist = Object.assign({}, saved.history || {});
+      if (!hist[saved.date] && saved.wake) hist[saved.date] = { wake: saved.wake, reals: saved.reals || [], naps: null, bed: null, napsOut: [] };
+      saved = Object.assign({}, saved, { history: hist, reals: [], lunch: "", bed: "", wake: "", date: d });
+    }
+    return saved;
+  }
+  function dayLabel(iso) {
+    var p = iso.split("-"); var dt = new Date(+p[0], +p[1] - 1, +p[2]);
+    var dias = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"], meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+    return dias[dt.getDay()] + " " + dt.getDate() + " " + meses[dt.getMonth()];
+  }
+  function applyTheme(t) { try { var r = document.documentElement; if (t === "light" || t === "dark") r.setAttribute("data-theme", t); else r.removeAttribute("data-theme"); } catch (e) {} }
+
+  // ---- age bands: ventanas de sueño (min) y duración de siestas (min) ----
+  // ww tiene naps+1 entradas: cuánto aguanta despierto antes de cada siesta y antes de la noche.
+  var BANDS = [
+    { from: 0, to: 3, label: "0 a 3 meses", configs: { 5: { ww: [60, 75, 75, 90, 90, 105], nap: [45, 45, 45, 45, 30], short: 20 }, 4: { ww: [75, 90, 90, 105, 120], nap: [45, 45, 45, 30], short: 20 } }, def: 5,
+      tip: "A esta edad el reloj importa poco: mira las señales de sueño y las ventanas. Los horarios son una guía suave." },
+    { from: 4, to: 5, label: "4 a 5 meses", configs: { 3: { ww: [105, 120, 135, 150], nap: [60, 60, 45], short: 30 }, 4: { ww: [90, 105, 105, 120, 135], nap: [45, 45, 45, 30], short: 20 } }, def: 3,
+      tip: "Siestas todavía irregulares. Prioriza las ventanas de sueño sobre la hora exacta." },
+    { from: 6, to: 8, label: "6 a 8 meses", configs: { 3: { ww: [135, 150, 150, 180], nap: [75, 75, 30], short: 30 }, 2: { ww: [165, 180, 210], nap: [75, 90], short: 40 } }, def: 3,
+      tip: "La tercera siesta es corta (30–45 min) y es la primera que desaparece, normalmente entre los 7 y 8 meses." },
+    { from: 9, to: 11, label: "9 a 11 meses", configs: { 2: { ww: [180, 180, 210], nap: [75, 90], short: 45 } }, def: 2,
+      tip: "Dos siestas sólidas. Si la segunda se resiste, suele ser un salto de desarrollo, no la transición todavía." },
+    { from: 12, to: 14, label: "12 a 14 meses", configs: { 2: { ww: [195, 210, 240], nap: [60, 90], short: 45, cap: true }, 1: { ww: [300, 330], nap: [120], short: 60 } }, def: 2,
+      tip: "Aquí empieza la transición a una siesta. Si la segunda falla más de la mitad de los días, pasa a una." },
+    { from: 15, to: 17, label: "15 a 17 meses", configs: { 1: { ww: [300, 360], nap: [90], short: 75 }, 2: { ww: [240, 210, 225], nap: [60, 45], short: 30, cap: true } }, def: 1,
+      tip: "La mayoría ya está en una siesta al mediodía. Las primeras semanas la noche se adelanta mientras se acomoda." },
+    { from: 18, to: 23, label: "18 a 23 meses", configs: { 1: { ww: [315, 330], nap: [105], short: 60 } }, def: 1,
+      tip: "Una siesta de 1.5 a 2.5 h. La ventana de la mañana se va estirando hacia las 5.5 h." },
+    { from: 24, to: 35, label: "2 años", configs: { 1: { ww: [345, 330], nap: [90], short: 60 } }, def: 1,
+      tip: "Siesta de 1 a 2 h. Si la noche se complica, acorta la siesta a 1.5 h antes de quitarla." },
+    { from: 36, to: 47, label: "3 años", configs: { 1: { ww: [360, 330], nap: [60], short: 40 }, 0: { ww: [750], nap: [], short: 0 } }, def: 1,
+      tip: "Muchos dejan la siesta entre los 3 y 4 años. Los días sin siesta, una hora de juego tranquilo a esa hora y la noche más temprano." },
+    { from: 48, to: 999, label: "4 años o más", configs: { 0: { ww: [750], nap: [], short: 0 }, 1: { ww: [390, 300], nap: [45], short: 30 } }, def: 0,
+      tip: "Sin siesta, con 11.5 a 12.5 h de noche. Si un día hace siesta, que sea corta y antes de las 3." }
+  ];
+  function bandFor(months) { for (var i = 0; i < BANDS.length; i++) { if (months >= BANDS[i].from && months <= BANDS[i].to) return BANDS[i]; } return BANDS[BANDS.length - 1]; }
+  var BED_SLACK = 30, DINNER_BEFORE = 90, ROUTINE_BEFORE = 30, ALERT_BEFORE = 15;
+
+  // ---- plan: calcula siestas en cadena, luego comidas ----
+  function plan(wake, cfg, months, naps, reals, bedFloor, lunchOverride) {
+    var out = { wake: wake, naps: [], warnings: [] };
+    var cursor = wake;
+    for (var i = 0; i < naps; i++) {
+      var rs = reals[i] && toMin(reals[i].start), re = reals[i] && toMin(reals[i].end);
+      var start = rs != null ? rs : cursor + cfg.ww[i];
+      var end = re != null ? re : start + cfg.nap[i];
+      if (end <= start) end = start + cfg.nap[i];
+      out.naps.push({ start: start, end: end, len: end - start, estimated: re == null, startReal: rs != null, window: [cursor + cfg.ww[i] - 30, cursor + cfg.ww[i] + 30], plannedLen: cfg.nap[i] });
+      cursor = end;
+    }
+    var bedCap = months < 36 ? Math.min(20 * 60 + 30, wake + 14 * 60 + 30) : 21 * 60 + 30;
+    out.idealBed = Math.min(cursor + cfg.ww[naps], bedCap);
+    out.capped = cursor + cfg.ww[naps] > bedCap;
+    out.idealBedLate = out.idealBed + BED_SLACK;
+    out.floored = bedFloor != null && bedFloor > out.idealBed;
+    out.bed = out.floored ? bedFloor : out.idealBed;
+    out.bedLate = out.floored ? Math.max(bedFloor + 15, out.idealBedLate) : out.idealBedLate;
+    out.lastAwake = out.bed - cursor;
+
+    // comidas
+    var ev = [];
+    ev.push({ t: wake, label: "Se despierta", kind: "sleep", note: wake < 5 * 60 + 45 ? "Muy temprano. Cuarto a oscuras hasta las 6, sin empezar el día." : null });
+    var bf0 = naps >= 3 ? 45 : 60, bf1 = naps >= 3 ? 90 : 120;
+    ev.push({ t: wake + bf0, t2: wake + bf1, label: months < 12 ? "Leche y desayuno" : "Desayuno", kind: "food", note: months < 6 ? "Leche al despertar." : "Entre " + hrs(bf0) + " y " + hrs(bf1) + " después de despertar." });
+
+    var lunch = null;
+    if (naps === 0) {
+      ev.push({ t: wake + 225, t2: wake + 270, label: "Media mañana", kind: "food", note: "Fruta o algo ligero." });
+      lunch = 12 * 60 + 30; ev.push({ t: lunch, t2: lunch + 30, label: "Almuerzo", kind: "food", note: null });
+      ev.push({ t: wake + 600 - 60, t2: wake + 600, label: "Hora tranquila", kind: "sleep", note: "Sin siesta, pero 45–60 min de juego calmado en su cuarto ayudan a llegar bien a la noche." });
+    } else if (naps === 1) {
+      var n0 = out.naps[0];
+      ev.push({ t: n0.start - 45, t2: n0.start - 15, label: "Mitad de mañana", kind: "food", note: "Mazamorra, fruta o algo ligero, media hora antes de la siesta. Si la siesta sale corta, hazla más contundente." });
+      ev.push({ t: n0.start, t2: n0.startReal ? null : n0.window[1], label: "Siesta", kind: "sleep", note: n0.startReal ? null : hrs(cfg.ww[0]) + " después de despertar. Si lo ves cansado antes, desde " + fmt(n0.window[0]) + ". Si está a mil, espera hasta el tope. Acuéstalo somnoliento, no dormido." });
+      ev.push({ t: n0.end, label: n0.estimated ? "Despierta de la siesta" : "Despertó de la siesta", kind: "sleep", note: n0.estimated ? "Estimado (" + dur(n0.plannedLen) + "). Cuando despierte, registra la hora real en Siesta de hoy." : "Siesta de " + dur(n0.len) + "." });
+      lunch = n0.end;
+      ev.push({ t: lunch, t2: lunch + 30, label: "Almuerzo", kind: "food", note: lunch < 13 * 60 - 20 ? "Apenas despierta. Si no está listo, algo pequeño ahora y el plato a la 1." : "Apenas despierta." });
+    } else {
+      for (var k = 0; k < naps; k++) {
+        var n = out.naps[k], num = k + 1;
+        if (k === 0 && months >= 9 && n.start - wake >= 180) { ev.push({ t: n.start - 45, t2: n.start - 15, label: "Mitad de mañana", kind: "food", note: "Fruta o algo ligero antes de la siesta 1." }); }
+        if (k > 0 && n.start >= 11 * 60 + 30 && lunch == null && months >= 6) { lunch = n.start - 30; ev.push({ t: lunch - 15, t2: lunch + 15, label: "Almuerzo", kind: "food", note: "Media hora antes de la siesta " + num + "." }); }
+        else if (k > 0 && months >= 6) { ev.push({ t: n.start - 45, t2: n.start - 15, label: "Algo ligero", kind: "food", note: "Fruta, pan, yogurt. Media hora antes de la siesta " + num + "." }); }
+        ev.push({ t: n.start, t2: n.startReal ? null : n.window[1], label: "Siesta " + num, kind: "sleep", note: (n.startReal ? "" : hrs(cfg.ww[k]) + " después de " + (k === 0 ? "despertar" : "la siesta " + k) + ". Si lo ves cansado antes, desde " + fmt(n.window[0]) + ". ") + (cfg.cap && k === 0 ? "Máximo " + dur(cfg.nap[0]) + ": despiértalo si pasa, para proteger la de la tarde." : (cfg.cap && k === naps - 1 ? "Corta (" + dur(cfg.nap[k]) + ") y nunca después de las 4." : "")) || null });
+        ev.push({ t: n.end, label: (n.estimated ? "Despierta de la siesta " : "Despertó de la siesta ") + num, kind: "sleep", note: n.estimated ? "Estimado (" + dur(n.plannedLen) + "). Registra la hora real en Siestas de hoy." : "Siesta de " + dur(n.len) + "." });
+        if (lunch == null && months >= 6 && n.end >= 11 * 60 + 30 && n.end <= 14 * 60 + 30 && k === naps - 1) { lunch = n.end; ev.push({ t: lunch, t2: lunch + 30, label: "Almuerzo", kind: "food", note: "Apenas despierta." }); }
+      }
+      if (lunch == null && months >= 6) { lunch = 12 * 60 + 30; ev.push({ t: lunch, t2: lunch + 30, label: "Almuerzo", kind: "food", note: null }); }
+    }
+    if (lunchOverride != null && months >= 6) {
+      ev = ev.filter(function (e) { return e.label !== "Almuerzo"; });
+      lunch = lunchOverride;
+      var first = out.naps[0], last = out.naps[naps - 1];
+      if (naps >= 1 && lunch <= first.start) {
+        ev = ev.filter(function (e) { return e.label !== "Mitad de mañana"; });
+        if (naps === 1) ev.push({ t: last.end, t2: last.end + 30, label: "Algo ligero", kind: "food", note: "Al despertar de la siesta. El almuerzo ya fue antes." });
+      } else if (naps >= 1 && lunch - last.end >= 45) {
+        ev.push({ t: last.end, t2: last.end + 20, label: "Algo ligero", kind: "food", note: "Fruta, pan o yogurt al despertar, para aguantar hasta el almuerzo." });
+      }
+      ev.push({ t: lunch, t2: lunch + 30, label: "Almuerzo", kind: "food", note: "Registrado." });
+    }
+    out.lunch = lunch;
+    if (lunchOverride != null) out.naps.forEach(function (n) { if (lunch > n.start && lunch < n.end) out.warnings.push({ k: "warn", title: "El almuerzo cae en la siesta", body: "Pusiste " + fmt(lunch) + " y la siesta " + (n.estimated ? "estimada " : "") + "va de " + fmt(n.start) + " a " + fmt(n.end) + ". Si despierta antes, registra la hora; si no, el almuerzo será al despertar." }); });
+    var dinner = out.bed - DINNER_BEFORE;
+    if (lunch != null && dinner - lunch >= 270 && months >= 9) { var mid = Math.round((lunch + dinner) / 2 / 5) * 5; ev.push({ t: mid - 15, t2: mid + 15, label: "Mitad de tarde", kind: "food", note: "Fruta o algo ligero a media tarde." }); }
+    if (months >= 6) ev.push({ t: dinner, t2: out.bed - 60, label: "Cena", kind: "food", note: "Entre 1 y 1,5 h antes de dormir. Después, nada de juego fuerte." });
+    ev.push({ t: out.bed - ROUTINE_BEFORE, t2: out.bedLate - ROUTINE_BEFORE, label: "Rutina de noche", kind: "sleep", note: "Baño, pijama, luz baja, cuento o canción. Siempre igual." });
+    ev.push({ t: out.bed, t2: out.bedLate, label: "A dormir", kind: "sleep", note: out.capped && !out.floored ? "Tope de la noche para su edad. Hoy la siesta terminó tarde, así que la tarde será más corta de lo normal; no lo lleves más allá de esta hora." : out.floored
+      ? "Ideal para su edad: " + fmt(out.idealBed) + " a " + fmt(out.idealBedLate) + ". Hoy respeta tu mínimo. Bájalo 15 min cada 3 o 4 días mientras siga despertando a las 6."
+      : (naps === 0 ? hrs(cfg.ww[0]) + " después de despertar." : hrs(cfg.ww[naps]) + " a " + hrs(cfg.ww[naps] + BED_SLACK) + " después de la última siesta. Nunca más, aunque lo veas con energía.") });
+    ev.sort(function (a, b) { return a.t - b.t; });
+    var seen = {}; ev = ev.filter(function (e) { var k = e.label + "@" + e.t; if (seen[k]) return false; seen[k] = true; return true; });
+    out.events = ev;
+
+    // avisos
+    out.naps.forEach(function (n, i) {
+      var num = naps > 1 ? " " + (i + 1) : "";
+      if (!n.estimated && n.len < cfg.short) out.warnings.push({ k: "warn", title: "Siesta" + num + " corta (" + dur(n.len) + ")", body: i === naps - 1
+        ? "Si acaba de despertar, déjalo 10–15 min en la cuna a oscuras por si se vuelve a dormir. Si no, la noche va a las " + fmt(out.bed) + " (no más tarde de " + fmt(out.bedLate) + ")." + (months >= 12 ? " Si a media tarde no da más: siesta de rescate de 20–30 min, nunca después de las 4." : "")
+        : "La siguiente siesta se adelanta sola. Si está muy cansado, acuéstalo 15 min antes de lo que marca." });
+      if (i === 0 && n.startReal) {
+        var ww0 = n.start - wake;
+        if (ww0 > cfg.ww[0] + 45) out.warnings.push({ k: "warn", title: "Primera siesta tarde", body: "Aguantó " + dur(ww0) + " despierto, más de lo que le toca. Mañana adelántala un poco." });
+        if (ww0 < cfg.ww[0] - 45) out.warnings.push({ k: "warn", title: "Primera siesta temprana", body: "Solo " + dur(ww0) + " despierto. Riesgo de siesta corta. Mañana córrela 15 min más tarde." });
+      }
+    });
+    if (out.floored && out.lastAwake > cfg.ww[naps] + 60) out.warnings.push({ k: "info", title: "Tarde larga (" + dur(out.lastAwake) + " despierto)", body: "Para su edad la noche ideal sería " + fmt(out.idealBed) + " a " + fmt(out.idealBedLate) + ". Es normal que lo veas caer de sueño antes de la cena. Mientras bajas el mínimo, mantén la tarde activa y sin coche ni carriola después de las 4." });
+    if (naps > 0 && out.naps[naps - 1].end > 16 * 60) { var ln = out.naps[naps - 1]; out.warnings.push({ k: "warn", title: "Siesta tardía", body: (ln.estimated ? "Si sigue dormido, despiértalo a más tardar a las " + fmt(Math.min(ln.start + cfg.nap[naps - 1] + 30, 16 * 60 + 15)) + ". " : "") + "Después de una siesta que termina pasadas las 4, la noche no se corre más allá de las " + fmt(out.bed) + ": va a tener una tarde más corta de lo usual y eso está bien, hoy le falta sueño." }); }
+    if (months >= 12 && out.bed < 18 * 60 + 15) out.warnings.push({ k: "info", title: "Noche antes de las 6:15", body: "A esa hora suele hacer el falso arranque. En la práctica: rutina corta y a la cuna 6:15–6:30 como punto intermedio." });
+    if (naps === 0 && months < 48) out.warnings.push({ k: "info", title: "Sin siesta antes de los 4 años", body: "Está bien si la noche se mantiene larga (11.5 h o más). Si lo ves agotado a las 5pm, vuelve a la siesta corta." });
+    return out;
+  }
+
+
+
+  function durS(m) { m = Math.round(m); var hh = Math.floor(m / 60), mm = m % 60; if (hh === 0) return mm + " min"; return hh + " h" + (mm ? " " + pad(mm) : ""); }
+  function nowRounded() { return fmt24(round5(nowMin())); }
+  function rel(t, now) { var d = t - now; if (Math.abs(d) < 1) return "ahora"; if (d > 0) return "en " + durS(d); return "hace " + durS(-d); }
+  function svg(paths) { return h("svg", { viewBox: "0 0 24 24" }, paths.map(function (d, i) { return h("path", { key: i, d: d }); })); }
+  var I = {
+    gear: svg(["M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"]),
+    sun: svg(["M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z", "M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"]),
+    list: svg(["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "M12 7v5l3 2"]),
+    cal: svg(["M4 5h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z", "M3 10h18M8 3v4M16 3v4"]),
+    moon: svg(["M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"])
+  };
+
+  // mount/unmount with transitions
+  function usePresence(open, ms) {
+    var _m = useState(open), mounted = _m[0], setMounted = _m[1];
+    var _v = useState(false), visible = _v[0], setVisible = _v[1];
+    useEffect(function () {
+      var raf, id;
+      if (open) { setMounted(true); raf = requestAnimationFrame(function () { raf = requestAnimationFrame(function () { setVisible(true); }); }); return function () { cancelAnimationFrame(raf); }; }
+      setVisible(false); id = setTimeout(function () { setMounted(false); }, ms || 380); return function () { clearTimeout(id); };
+    }, [open]);
+    return { mounted: mounted, visible: visible };
+  }
+
+  function Sheet(props) {
+    var pr = usePresence(props.open, 400);
+    useEffect(function () { if (!pr.mounted) return; function onKey(e) { if (e.key === "Escape") props.onClose(); } window.addEventListener("keydown", onKey); return function () { window.removeEventListener("keydown", onKey); }; }, [pr.mounted]);
+    if (!pr.mounted) return null;
+    return h(Frag, null,
+      h("div", { className: "scrim" + (pr.visible ? " show" : ""), onClick: props.onClose }),
+      h("div", { className: "sheet" + (pr.visible ? " show" : "") + (props.small ? " small" : ""), role: "dialog", "aria-label": props.title },
+        h("div", { className: "grab" }),
+        h("h3", null, props.title, h("button", { type: "button", onClick: props.onClose }, props.closeLabel || "Listo")),
+        props.children
+      )
+    );
+  }
+
+  // generic time editor sheet: one or several time fields
+  function TimeEditor(props) {
+    var e = props.editor;
+    var _v = useState({}), vals = _v[0], setVals = _v[1];
+    useEffect(function () { if (!e) return; var o = {}; (e.fields || [{ key: "v", value: e.value }]).forEach(function (f) { o[f.key] = f.value || ""; }); setVals(o); }, [e && e.key]);
+    var fields = e ? (e.fields || [{ key: "v", label: null, value: e.value, chips: e.chips }]) : [];
+    var problem = e && e.validate ? e.validate(vals) : null;
+    var canSave = e && fields.every(function (f) { return f.optional || vals[f.key]; }) && !problem;
+    function setOne(k, v) { var o = Object.assign({}, vals); o[k] = v; setVals(o); }
+    return h(Sheet, { open: !!e, onClose: props.onClose, title: e ? e.title : "", small: true, closeLabel: "Cancelar" },
+      e ? h(Frag, null,
+        e.hint ? h("div", { className: "hint" }, e.hint) : null,
+        fields.map(function (f) {
+          var chips = typeof f.chips === "function" ? f.chips(vals) : (f.chips || []);
+          return h("div", { key: f.key, className: "field" },
+            f.label ? h("div", { className: "flabel" }, f.label, f.optional && !vals[f.key] ? h("span", null, "opcional") : null) : null,
+            h("div", { className: "timebig" }, h("input", { type: "time", className: "huge", "aria-label": f.label || "Hora", value: vals[f.key] || "", onChange: function (ev) { setOne(f.key, ev.target.value); } })),
+            chips.length ? h("div", { className: "chips", style: { justifyContent: "center" } }, chips.map(function (c, i) { return h("button", { key: i, type: "button", className: "chip" + (vals[f.key] && vals[f.key] === c.value ? " on" : ""), onClick: function () { setOne(f.key, c.value); } }, c.label); }), f.optional && vals[f.key] ? h("button", { type: "button", className: "chip ghost", onClick: function () { setOne(f.key, ""); } }, f.clearLabel || "Quitar") : null) : null
+          );
+        }),
+        problem ? h("div", { className: "hint", style: { color: "var(--warn)", marginTop: 0 } }, problem) : null,
+        h("button", { type: "button", className: "btn primary block", disabled: !canSave, style: { opacity: canSave ? 1 : 0.45 }, onClick: function () { if (!canSave) return; e.onSave(e.fields ? vals : vals.v); props.onClose(); } }, "Guardar"),
+        e.onDelete ? h("button", { type: "button", className: "danger", onClick: function () { e.onDelete(); props.onClose(); } }, e.deleteLabel || "Borrar") : null
+      ) : null
+    );
+  }
+
+  function App() {
+    var saved = useMemo(function () { return rollover(load() || {}); }, []);
+    var _w = useState(saved.wake || ""), wakeStr = _w[0], setWakeStr = _w[1];
+    var _rl = useState(saved.reals || []), reals = _rl[0], setReals = _rl[1];
+    var _lu = useState(saved.lunch || ""), lunchStr = _lu[0], setLunchStr = _lu[1];
+    var _bd = useState(saved.bed || ""), bedStr = _bd[0], setBedStr = _bd[1];
+    var _dob = useState(saved.dob || ""), dob = _dob[0], setDob = _dob[1];
+    var _mo = useState(saved.months != null ? saved.months : 15), monthsManual = _mo[0], setMonthsManual = _mo[1];
+    var _ov = useState(saved.napsOverride || {}), napsOverride = _ov[0], setNapsOverride = _ov[1];
+    var _bf = useState(saved.bedFloor != null ? saved.bedFloor : "19:45"), bedFloorStr = _bf[0], setBedFloorStr = _bf[1];
+    var _th = useState(saved.theme || "auto"), theme = _th[0], setTheme = _th[1];
+    var _hi = useState(saved.history || {}), history = _hi[0], setHistory = _hi[1];
+    var _tab = useState("hoy"), tab = _tab[0], setTab = _tab[1];
+    var _sh = useState(false), sheet = _sh[0], setSheet = _sh[1];
+    var _ed = useState(null), editor = _ed[0], setEditor = _ed[1];
+    var _now = useState(nowMin), now = _now[0], setNow = _now[1];
+
+    var fromDob = monthsSince(dob);
+    var months = fromDob != null ? fromDob : monthsManual;
+    var band = bandFor(months);
+    var naps = napsOverride[band.label] != null && band.configs[napsOverride[band.label]] ? napsOverride[band.label] : band.def;
+    var cfg = band.configs[naps];
+    var napOptions = Object.keys(band.configs).map(Number).sort(function (a, b) { return a - b; });
+
+    useEffect(function () { applyTheme(theme); }, [theme]);
+    useEffect(function () { var id = setInterval(function () { setNow(nowMin()); }, 15000); return function () { clearInterval(id); }; }, []);
+
+    var wake = toMin(wakeStr), bedFloor = toMin(bedFloorStr), lunchOverride = toMin(lunchStr), bedActual = toMin(bedStr);
+    var p = useMemo(function () { return wake == null ? null : plan(wake, cfg, months, naps, reals, bedFloor, lunchOverride); }, [wake, cfg, months, naps, reals, bedFloor, lunchOverride]);
+    var events = useMemo(function () {
+      if (!p) return [];
+      if (bedActual == null) return p.events;
+      var ev = p.events.filter(function (e) { return e.label === "A dormir" || e.t < bedActual; }).map(function (e) {
+        if (e.label === "A dormir") return Object.assign({}, e, { t: bedActual, t2: null, real: true, note: "Registrado." });
+        if (e.t2 != null && e.t2 > bedActual) return Object.assign({}, e, { t2: bedActual });
+        return e;
+      });
+      ev.sort(function (a, b) { return a.t - b.t; });
+      return ev;
+    }, [p, bedActual]);
+
+    useEffect(function () {
+      var d = today(), hist = Object.assign({}, history);
+      if (wakeStr) {
+        hist[d] = { wake: wakeStr, reals: reals, naps: naps, bed: bedActual != null ? bedActual : (p ? p.bed : null), bedReal: bedActual != null, lunch: lunchStr, napsOut: p ? p.naps.map(function (n) { return { start: n.start, end: n.end, estimated: n.estimated, startReal: n.startReal }; }) : [] };
+        var keys = Object.keys(hist).sort(); while (keys.length > 4) { delete hist[keys.shift()]; }
+        setHistory(hist);
+      }
+      save({ date: d, wake: wakeStr, reals: reals, lunch: lunchStr, bed: bedStr, dob: dob, months: monthsManual, napsOverride: napsOverride, bedFloor: bedFloorStr, theme: theme, history: hist });
+    }, [wakeStr, reals, lunchStr, bedStr, dob, monthsManual, napsOverride, bedFloorStr, theme, p, naps, bedActual]);
+
+    function setReal(i, field, val) { var copy = reals.slice(); while (copy.length <= i) copy.push({ start: "", end: "" }); copy[i] = Object.assign({}, copy[i]); copy[i][field] = val; if (field === "start" && !val) copy[i].end = ""; setReals(copy); }
+    var loggedNaps = reals.filter(function (r) { return r && r.start; }).length;
+    var _cn = useState(null), confirmNaps = _cn[0], setConfirmNaps = _cn[1];
+    function napSeg() {
+      if (napOptions.length < 2) return null;
+      return h("div", { className: "segrow" }, h("span", null, "Siestas hoy"), h("div", { className: "seg" }, napOptions.map(function (k) {
+        return h("button", { key: k, type: "button", className: naps === k ? "on" : "", onClick: function () { if (k === naps) return; if (k < loggedNaps) setConfirmNaps(k); else setNaps(k); } }, k === 0 ? "Ninguna" : k === 1 ? "Una" : "Dos");
+      })));
+    }
+    function setNaps(n) { var o = Object.assign({}, napsOverride); o[band.label] = n; setNapsOverride(o); if (reals.length > n) setReals(reals.slice(0, n)); }
+    function resetDay() { setWakeStr(""); setReals([]); setLunchStr(""); setBedStr(""); setSheet(false); setTab("hoy"); }
+
+    // ---- state machine ----
+    var st = { kind: "start" };
+    if (p) {
+      if (bedActual != null) st = { kind: "night" };
+      else {
+        var since = wake, found = false;
+        for (var i = 0; i < naps; i++) {
+          var r = reals[i] || {};
+          if (r.start && !r.end) { st = { kind: "asleep", i: i, n: p.naps[i] }; found = true; break; }
+          if (!r.start) { st = { kind: "awake", i: i, n: p.naps[i], since: since, next: "nap" }; found = true; break; }
+          since = p.naps[i].end;
+        }
+        if (!found) st = { kind: "awake", i: naps, since: since, next: "bed" };
+      }
+    }
+
+    var nextIdx = -1;
+    if (bedActual == null) for (var j = 0; j < events.length; j++) { if (events[j].t > now) { nextIdx = j; break; } }
+    var upcoming = nextIdx >= 0 ? events.slice(nextIdx, nextIdx + 3) : [];
+
+    var segs = [];
+    if (p) {
+      var bedT = bedActual != null ? bedActual : p.bed, bedL = bedActual != null ? bedActual + 15 : p.bedLate, total = bedL - wake, cursor = wake;
+      p.naps.forEach(function (n) { segs.push({ c: "awake", w: (n.start - cursor) / total * 100, l: durS(n.start - cursor) }); segs.push({ c: "asleep", w: n.len / total * 100, l: "siesta" }); cursor = n.end; });
+      segs.push({ c: "awake", w: (bedT - cursor) / total * 100, l: durS(bedT - cursor) });
+      segs.push({ c: "night", w: (bedL - bedT) / total * 100, l: "" });
+    }
+    var totalNap = p ? p.naps.reduce(function (a, n) { return a + n.len; }, 0) : 0;
+    var nightLen = p ? (wake + 24 * 60) - (bedActual != null ? bedActual : p.bed) : 0;
+    var pastDays = Object.keys(history).filter(function (k) { return k !== today(); }).sort().reverse().slice(0, 3);
+    var ageLabel = months < 24 ? months + " meses" : Math.floor(months / 12) + " años" + (months % 12 ? " y " + (months % 12) + " m" : "");
+
+    // ---- editors ----
+    function editWake() { setEditor({ key: "wake" + Date.now(), title: "¿A qué hora despertó?", value: wakeStr || "06:00", chips: ["05:30", "06:00", "06:30", "07:00"].map(function (q) { return { label: fmt(toMin(q)), value: q }; }), onSave: setWakeStr, onDelete: wakeStr ? resetDay : null, deleteLabel: "Reiniciar el día" }); }
+    function editNap(i) {
+      var n = p.naps[i], r = reals[i] || {}, sug = n.window[0] + 30, num = naps > 1 ? " " + (i + 1) : "";
+      setEditor({ key: "nap" + i + Date.now(), title: "Siesta" + num,
+        hint: "Sugerida " + fmt(sug) + " a " + fmt(n.window[1]) + ". Lo normal a esta edad: " + durS(cfg.nap[i]) + ".",
+        fields: [
+          { key: "start", label: "Se durmió", value: r.start || (r.end ? fmt24(n.start) : nowRounded()), chips: [{ label: "Ahora", value: nowRounded() }, { label: fmt(sug) + " (plan)", value: fmt24(sug) }] },
+          { key: "end", label: "Despertó", value: r.end || "", optional: true, clearLabel: "Sigue durmiendo", chips: function (v) { var st = toMin(v.start); if (st == null) return [{ label: "Ahora", value: nowRounded() }]; return [{ label: "Ahora", value: nowRounded() }, { label: "1 h", value: fmt24(st + 60) }, { label: "1,5 h", value: fmt24(st + 90) }, { label: "2 h", value: fmt24(st + 120) }]; } }
+        ],
+        validate: function (v) { var a = toMin(v.start), b = toMin(v.end); if (a != null && b != null && b <= a) return "La hora en que despertó debe ser después de la hora en que se durmió."; return null; },
+        onSave: function (v) { var copy = reals.slice(); while (copy.length <= i) copy.push({ start: "", end: "" }); copy[i] = { start: v.start || "", end: v.end || "" }; setReals(copy); },
+        onDelete: r.start ? function () { if (i > 0 && i === naps - 1) setNaps(i); else setReal(i, "start", ""); } : null, deleteLabel: i > 0 && i === naps - 1 ? "Hoy no hizo esta siesta" : "Borrar esta siesta" });
+    }
+    function editNapStart(i) { editNap(i); }
+    function editNapEnd(i) { editNap(i); }
+    function editLunch() { setEditor({ key: "lunch" + Date.now(), title: "Almorzó a las", hint: "Sugerido " + fmt(p.lunch) + " a " + fmt(p.lunch + 30) + ". Lo que sigue se recalcula.", value: lunchStr || fmt24(p.lunch), chips: [{ label: "Ahora", value: nowRounded() }, { label: fmt(p.lunch) + " (plan)", value: fmt24(p.lunch) }], onSave: setLunchStr, onDelete: lunchStr ? function () { setLunchStr(""); } : null, deleteLabel: "Quitar registro" }); }
+    function editBed() { setEditor({ key: "bed" + Date.now(), title: "Se durmió a las", hint: "Sugerido " + fmt(p.bed) + " a " + fmt(p.bedLate) + ".", value: bedStr || nowRounded(), chips: [{ label: "Ahora", value: nowRounded() }, { label: fmt(p.bed) + " (plan)", value: fmt24(p.bed) }], onSave: setBedStr, onDelete: bedStr ? function () { setBedStr(""); } : null, deleteLabel: "Sigue despierto" }); }
+
+    // ---- PDF ----
+    var _px = useState(""), pdfMsg = _px[0], setPdfMsg = _px[1];
+    function buildPdf() {
+      var J = window.jspdf && window.jspdf.jsPDF; if (!J || !p) return null;
+      var doc = new J({ unit: "mm", format: "a4" }), W = 210, M = 18, y = 22;
+      function line(txt, size, bold, color) { doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(size); doc.setTextColor(color || 20); var lines = doc.splitTextToSize(txt, W - 2 * M); doc.text(lines, M, y); y += lines.length * size * 0.42 + 2; }
+      function gap(n) { y += n; }
+      function rule() { doc.setDrawColor(220); doc.line(M, y, W - M, y); y += 4; }
+      var bedT = bedActual != null ? bedActual : p.bed;
+      line("Leandrito · " + dayLabel(today()), 20, true);
+      line(ageLabel + " · " + (naps === 0 ? "sin siesta" : naps === 1 ? "una siesta" : "dos siestas") + (bedActual != null ? " · día completo" : " · día en curso"), 11, false, 110);
+      gap(4); rule();
+      line("Resumen", 13, true); gap(1);
+      var rows = [["Despertó", fmt(wake)]];
+      p.naps.forEach(function (n, i) { var r = reals[i] || {}; rows.push([naps > 1 ? "Siesta " + (i + 1) : "Siesta", (r.start ? "" : "~") + fmt(n.start) + " – " + (r.end ? "" : "~") + fmt(n.end) + "  (" + durS(n.len) + ")"]); });
+      if (months >= 6) rows.push(["Almuerzo", (lunchStr ? "" : "~") + fmt(p.lunch)]);
+      rows.push(["A dormir", (bedActual != null ? "" : "~") + fmt(bedT)]);
+      rows.push(["Siestas en total", naps === 0 ? "—" : durS(totalNap)]);
+      rows.push(["Última ventana despierto", durS(bedT - (p.naps.length ? p.naps[p.naps.length - 1].end : wake))]);
+      rows.push(["Noche esperada", durS(nightLen) + " si despierta a las " + fmt(wake)]);
+      doc.setFontSize(11);
+      rows.forEach(function (r) { doc.setFont("helvetica", "normal"); doc.setTextColor(110); doc.text(r[0], M, y); doc.setFont("helvetica", "bold"); doc.setTextColor(20); doc.text(r[1], M + 62, y); y += 6.5; });
+      gap(2); line("~ = estimado por la app, sin registro real", 9, false, 140);
+      gap(3); rule();
+      line("Horarios del día", 13, true); gap(1);
+      events.forEach(function (e) {
+        if (y > 270) { doc.addPage(); y = 22; }
+        doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(20);
+        doc.text(fmt(e.t) + (e.t2 ? " – " + fmt(e.t2) : ""), M, y);
+        doc.text(e.label + (e.real ? "  (real)" : ""), M + 44, y); y += 5;
+        if (e.note) { doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(120); var nl = doc.splitTextToSize(e.note, W - 2 * M - 44); doc.text(nl, M + 44, y); y += nl.length * 3.8 + 1.5; }
+        y += 1.5;
+      });
+      if (p.warnings.length) {
+        if (y > 250) { doc.addPage(); y = 22; }
+        gap(3); rule(); line("Avisos", 13, true); gap(1);
+        p.warnings.forEach(function (w) { line(w.title, 11, true); line(w.body, 10, false, 90); gap(1); });
+      }
+      gap(4); rule(); line("Reglas para " + band.label + ": " + cfg.ww.slice(0, naps).map(function (w, i) { return (naps > 1 ? "siesta " + (i + 1) : "siesta") + " tras " + hrs(w) + " despierto (~" + durS(cfg.nap[i]) + ")"; }).join(", ") + (naps ? "; noche " : "noche ") + hrs(cfg.ww[naps]) + " a " + hrs(cfg.ww[naps] + BED_SLACK) + (naps ? " tras la última siesta." : " tras despertar."), 9, false, 140);
+      return doc;
+    }
+    function exportPdf() {
+      var doc = buildPdf(); if (!doc) { setPdfMsg("No se pudo generar el PDF."); return; }
+      var name = "Leandrito-" + today() + ".pdf", blob = doc.output("blob");
+      setPdfMsg("Generando…");
+      var cl = window.claude;
+      var pr = cl && typeof cl.use === "function" ? cl.use("downloads") : Promise.resolve(null);
+      pr.then(function (dl) {
+        if (dl && typeof dl.save === "function") return dl.save({ filename: name, data: blob }).then(function () { setPdfMsg("PDF guardado."); }, function (err) { setPdfMsg(err && err.code === "declined" ? "" : "No se pudo guardar el PDF aquí."); });
+        try { var url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 4000); setPdfMsg("PDF generado."); } catch (e) { setPdfMsg("No se pudo guardar el PDF aquí."); }
+      }).catch(function () { setPdfMsg("No se pudo guardar el PDF aquí."); });
+      setTimeout(function () { setPdfMsg(""); }, 5000);
+    }
+
+    // ---- focus card ----
+    function focusCard() {
+      if (st.kind === "start") return h("div", { className: "focus in", key: "start" },
+        h("div", { className: "eyebrow" }, I.sun, "Buenos días"),
+        h("div", { className: "big", style: { fontSize: 28, letterSpacing: "-0.5px" } }, "¿A qué hora despertó?"),
+        h("div", { className: "chips" },
+          ["05:30", "06:00", "06:30", "07:00"].map(function (q) { return h("button", { key: q, type: "button", className: "chip", onClick: function () { setWakeStr(q); } }, fmt(toMin(q))); }),
+          h("button", { type: "button", className: "chip ghost", onClick: editWake }, "Otra hora")
+        ),
+        h("div", { className: "actions" }, h("button", { type: "button", className: "btn primary", onClick: function () { setWakeStr(nowRounded()); } }, "Despertó ahora"))
+      );
+
+      if (st.kind === "asleep") {
+        var n = st.n, slept = Math.max(0, now - n.start), ratio = Math.min(1, slept / cfg.nap[st.i]);
+        return h("div", { className: "focus asleep in", key: "asleep" + st.i },
+          h("div", { className: "eyebrow" }, h("span", { className: "live" }), naps > 1 ? "Siesta " + (st.i + 1) : "Siesta"),
+          h("div", { className: "big" }, durS(slept), h("small", null, "dormido")),
+          h("div", { className: "lead" }, "Desde las ", h("b", null, fmt(n.start)), ". Lo normal a esta edad: " + durS(cfg.nap[st.i]) + (cfg.cap && st.i === 0 ? ", despiértalo si pasa de ahí." : ".")),
+          h("div", { className: "bar" }, h("div", { style: { width: (ratio * 100) + "%" } })),
+          napSeg(),
+          h("div", { className: "actions" },
+            h("button", { type: "button", className: "btn primary", onClick: function () { setReal(st.i, "end", nowRounded()); } }, I.sun, "Despertó ahora"),
+            h("button", { type: "button", className: "btn secondary", onClick: function () { editNapEnd(st.i); } }, "Otra hora")
+          ),
+          h("div", { className: "chips" }, h("button", { type: "button", className: "chip ghost", onClick: function () { editNapStart(st.i); } }, "Corregir horas"))
+        );
+      }
+
+      if (st.kind === "awake") {
+        var awake = Math.max(0, now - st.since), limit = cfg.ww[st.i], over = awake > limit;
+        var target = st.next === "nap" ? st.n.start : p.bed, targetLabel = st.next === "nap" ? (naps > 1 ? "Siesta " + (st.i + 1) : "Siesta") : "A dormir";
+        var win = st.next === "nap" ? fmt(st.n.window[0] + 30) + " a " + fmt(st.n.window[1]) : fmt(p.bed) + " a " + fmt(p.bedLate);
+        var dinner = st.next === "bed" ? events.filter(function (e) { return e.label === "Cena"; })[0] : null;
+        var rout = st.next === "bed" ? events.filter(function (e) { return e.label === "Rutina de noche"; })[0] : null;
+        return h("div", { className: "focus in", key: "awake" + st.i },
+          h("div", { className: "eyebrow" }, h("span", { className: "live" }), "Despierto"),
+          h("div", { className: "big" }, durS(awake), h("small", null, "desde las " + fmt(st.since))),
+          h("div", { className: "lead" }, targetLabel + (st.next === "nap" ? " sugerida " : " sugerido "), h("b", null, win), " · " + rel(target, now) + (over ? ". Ya pasó su ventana: a la cuna en cuanto puedas." : "")),
+          h("div", { className: "bar" }, h("div", { className: over ? "over" : "", style: { width: (Math.min(1, awake / limit) * 100) + "%" } })),
+          h("div", { className: "barlbl" }, h("span", null, "despertó"), h("span", null, "aguanta ~" + durS(limit))),
+          dinner && rout ? h("div", { className: "segrow" }, h("span", null, "Cena " + fmt(dinner.t) + " – " + fmt(dinner.t2)), h("span", null, "Rutina " + fmt(rout.t))) : null,
+          napSeg(),
+          h("div", { className: "actions" },
+            h("button", { type: "button", className: "btn primary", onClick: function () { if (st.next === "nap") setReal(st.i, "start", nowRounded()); else setBedStr(nowRounded()); } }, I.moon, st.next === "nap" ? "Se durmió ahora" : "Se durmió (noche)"),
+            h("button", { type: "button", className: "btn secondary", onClick: function () { if (st.next === "nap") editNapStart(st.i); else editBed(); } }, "Otra hora")
+          ),
+          st.next === "bed" && naps === 1 && band.configs[2] ? h("div", { className: "chips" }, h("button", { type: "button", className: "chip ghost", onClick: function () { setNaps(2); } }, "Se durmió otra vez en la tarde")) : null
+        );
+      }
+
+      return h("div", { className: "focus night in", key: "night" },
+        h("div", { className: "eyebrow" }, I.moon, "Noche"),
+        h("div", { className: "big" }, fmt(bedActual), h("small", null, "se durmió")),
+        h("div", { className: "lead" }, "Noche de ", h("b", null, durS(nightLen)), " si despierta a las " + fmt(wake) + ". Mañana la app pide la hora de despertar de nuevo."),
+        h("div", { className: "actions" }, h("button", { type: "button", className: "btn primary", onClick: exportPdf }, pdfMsg || "Exportar resumen en PDF"), h("button", { type: "button", className: "btn secondary", onClick: editBed }, "Corregir"))
+      );
+    }
+
+    // ---- log chips ----
+    function logStrip() {
+      if (!p) return null;
+      var items = [{ label: "Despertó", v: fmt(wake), on: editWake }];
+      p.naps.forEach(function (n, i) { var r = reals[i] || {}; var num = naps > 1 ? " " + (i + 1) : "";
+        items.push(r.start ? { label: "Siesta" + num, v: fmt(n.start) + (r.end ? " – " + fmt(n.end) : " – …"), on: function () { editNap(i); } } : { label: "Siesta" + num, v: "sin registrar", empty: true, on: function () { editNapStart(i); } }); });
+      if (months >= 6) items.push(lunchStr ? { label: "Almuerzo", v: fmt(p.lunch), on: editLunch } : { label: "Almuerzo", v: "registrar", empty: true, on: editLunch });
+      items.push(bedStr ? { label: "Noche", v: fmt(bedActual), on: editBed } : { label: "Noche", v: "registrar", empty: true, on: editBed });
+      return h("div", { className: "logchips" }, items.map(function (it, i) { return h("button", { key: i, type: "button", className: "logchip" + (it.empty ? " empty" : ""), onClick: it.on }, h("span", null, it.label), h("b", null, it.v)); }));
+    }
+
+    // ---- views ----
+    function viewHoy() {
+      return h("div", { className: "view", key: "hoy" },
+        h("div", { className: "wrap" },
+          h("div", { className: "morph" }, focusCard()),
+          p && upcoming.length ? h("section", { className: "sec" },
+            h("h2", null, "Siguiente", h("button", { type: "button", onClick: function () { setTab("horarios"); } }, "Ver todo")),
+            h("div", { className: "card" }, upcoming.map(function (m, k) {
+              return h("div", { className: "cell fade", key: m.label + m.t, style: { animationDelay: (k * 40) + "ms" } },
+                h("div", { className: "tcol" }, fmt(m.t), m.t2 ? h("small", null, "a " + fmt(m.t2)) : null),
+                h("span", { className: "dot " + m.kind }),
+                h("span", { className: "lbl" }, m.label, h("small", null, rel(m.t, now)))
+              );
+            }))
+          ) : null,
+          p ? h("section", { className: "sec" }, h("h2", null, "Registro de hoy"), logStrip()) : null,
+          p && p.warnings.length ? h("div", { className: "note " + p.warnings[0].k + " fade" }, h("b", null, p.warnings[0].title), h("span", null, p.warnings[0].body)) : null
+        )
+      );
+    }
+
+    function viewHorarios() {
+      return h("div", { className: "view", key: "horarios" },
+        h("div", { className: "wrap" },
+          !p ? h("div", { className: "card" }, h("div", { className: "empty" }, "Registra la hora en que despertó para ver el día.")) : h(Frag, null,
+            h("section", { className: "sec" },
+              h("h2", null, "Su día"),
+              h("div", { className: "card" }, h("div", { className: "pad" },
+                h("div", { className: "strip", role: "img", "aria-label": "Barra del día" }, segs.map(function (s, i) { return h("div", { key: i, className: s.c, style: { width: s.w + "%" } }, s.w > 10 ? s.l : ""); })),
+                h("div", { className: "ticks" }, h("span", null, fmt(wake)), p.naps.length ? h("span", null, fmt(p.naps[0].start)) : null, p.naps.length ? h("span", null, fmt(p.naps[p.naps.length - 1].end)) : null, h("span", null, fmt(bedActual != null ? bedActual : p.bed))),
+                h("div", { className: "stats" },
+                  h("div", { className: "stat" }, h("div", { className: "k" }, "Siestas"), h("div", { className: "v" }, naps === 0 ? "—" : durS(totalNap))),
+                  h("div", { className: "stat" }, h("div", { className: "k" }, "Tarde despierto"), h("div", { className: "v" }, durS((bedActual != null ? bedActual : p.bed) - (p.naps.length ? p.naps[p.naps.length - 1].end : wake)))),
+                  h("div", { className: "stat" }, h("div", { className: "k" }, "Noche"), h("div", { className: "v" }, durS(nightLen)))
+                )
+              ))
+            ),
+            h("section", { className: "sec" },
+              h("h2", null, "Horarios", h("button", { type: "button", onClick: exportPdf }, pdfMsg || "Exportar PDF")),
+              h("div", { className: "card" }, events.map(function (m, idx) {
+                var cls = idx === nextIdx ? " next" : (m.real ? "" : (nextIdx === -1 || idx < nextIdx ? " past" : ""));
+                return h("div", { className: "cell" + cls, key: m.label + idx, style: { alignItems: "flex-start" } },
+                  h("div", { className: "tcol" }, fmt(m.t), m.t2 ? h("small", null, "a " + fmt(m.t2)) : null),
+                  h("span", { className: "dot " + m.kind, style: { marginTop: 7 } }),
+                  h("span", { className: "lbl" }, h("span", { style: { display: "inline-flex", gap: 8, alignItems: "center", flexWrap: "wrap" } }, m.label, idx === nextIdx ? h("span", { className: "pill" }, "siguiente") : null, m.real ? h("span", { className: "pill real" }, "real") : null), m.note ? h("small", null, m.note) : null)
+                );
+              })),
+              h("div", { className: "foot" }, "Cada horario es una ventana: la hora grande es el inicio sugerido, la pequeña el tope. Se recalcula con cada registro.")
+            ),
+            p.warnings.length ? h("section", { className: "sec" }, h("h2", null, "Avisos"), p.warnings.map(function (w, i) { return h("div", { className: "note " + w.k, key: i }, h("b", null, w.title), h("span", null, w.body)); })) : null
+          )
+        )
+      );
+    }
+
+    function viewDias() {
+      return h("div", { className: "view", key: "dias" },
+        h("div", { className: "wrap" },
+          h("section", { className: "sec" },
+            h("h2", null, "Últimos días"),
+            h("div", { className: "card" }, pastDays.length ? pastDays.map(function (k) {
+              var d = history[k]; var ns = (d.napsOut && d.napsOut.length) ? d.napsOut : null;
+              var napTxt = ns ? ns.map(function (n, i) { return (ns.length > 1 ? (i + 1) + ": " : "") + (n.estimated ? (n.startReal ? "durmió " + fmt(n.start) : "sin registro") : fmt(n.start) + " – " + fmt(n.end)); }).join(" · ") : "sin siesta registrada";
+              var nl = d.bed != null && d.wake ? durS((toMin(d.wake) + 24 * 60) - d.bed) : "";
+              return h("div", { className: "cell", key: k, style: { alignItems: "flex-start" } },
+                h("span", { className: "lbl" }, dayLabel(k), h("small", null, "Despertó " + fmt(toMin(d.wake)) + " · Siesta " + napTxt + (d.lunch ? " · Almuerzo " + fmt(toMin(d.lunch)) : ""))),
+                h("span", { className: "val strong" }, d.bed != null ? fmt(d.bed) : "—", h("small", { style: { display: "block", color: "var(--muted)", fontWeight: 400, fontSize: 12 } }, d.bed != null ? (d.bedReal ? "noche · " : "plan · ") + nl : ""))
+              );
+            }) : h("div", { className: "empty" }, "Todavía no hay días anteriores. Mañana aparece hoy aquí.")),
+            h("div", { className: "foot" }, "Se guardan los últimos 3 días en este celular.")
+          )
+        )
+      );
+    }
+
+    return h(Frag, null,
+      h("header", { className: "top" },
+        h("div", null, h("h1", null, tab === "hoy" ? "Leandrito" : tab === "horarios" ? "Horarios" : "Días"), h("div", { className: "sub" }, dayLabel(today()) + " · " + ageLabel + (p ? " · " + (naps === 0 ? "sin siesta" : naps === 1 ? "una siesta" : "dos siestas") : ""))),
+        h("button", { type: "button", className: "iconbtn", "aria-label": "Ajustes", onClick: function () { setSheet(true); } }, I.gear)
+      ),
+      tab === "hoy" ? viewHoy() : tab === "horarios" ? viewHorarios() : viewDias(),
+
+      h("nav", { className: "tabbar" }, h("div", { className: "tabs" },
+        [["hoy", "Hoy", I.sun], ["horarios", "Horarios", I.list], ["dias", "Días", I.cal]].map(function (t) { return h("button", { key: t[0], type: "button", className: "tab" + (tab === t[0] ? " on" : ""), "aria-current": tab === t[0] ? "page" : undefined, onClick: function () { setTab(t[0]); try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {} } }, t[2], t[1]); })
+      )),
+
+      h(Sheet, { open: confirmNaps != null, onClose: function () { setConfirmNaps(null); }, title: confirmNaps === 0 ? "¿Sin siesta hoy?" : "¿Pasar a una siesta?", small: true, closeLabel: "Cancelar" },
+        confirmNaps != null && p ? h(Frag, null,
+          h("div", { className: "hint" }, "Se borrará el registro de " + p.naps.slice(confirmNaps).map(function (n, k) { var i = confirmNaps + k, r = reals[i] || {}; return "la siesta " + (i + 1) + (r.start ? " (" + fmt(n.start) + (r.end ? " – " + fmt(n.end) : " – …") + ")" : ""); }).join(" y ") + ". Los horarios se recalculan."),
+          h("button", { type: "button", className: "btn primary block", onClick: function () { setNaps(confirmNaps); setConfirmNaps(null); } }, "Sí, cambiar")
+        ) : null
+      ),
+      h(TimeEditor, { editor: editor, onClose: function () { setEditor(null); } }),
+
+      h(Sheet, { open: sheet, onClose: function () { setSheet(false); }, title: "Ajustes" },
+        h("section", { className: "sec" },
+          h("h2", null, "Edad"),
+          h("div", { className: "card" },
+            h("div", { className: "cell" }, h("label", { className: "lbl", htmlFor: "dob" }, "Fecha de nacimiento", h("small", null, dob ? "La edad avanza sola: " + ageLabel : "Así la edad avanza sola cada mes")), h("input", { type: "date", id: "dob", value: dob, max: today(), onChange: function (e) { setDob(e.target.value); } })),
+            !dob ? h("div", { className: "cell" }, h("label", { className: "lbl", htmlFor: "months" }, "O meses de edad"), h("div", { className: "seg" }, h("button", { type: "button", "aria-label": "Un mes menos", onClick: function () { setMonthsManual(Math.max(0, monthsManual - 1)); } }, "−"), h("input", { type: "number", id: "months", min: 0, max: 72, value: monthsManual, onChange: function (e) { var v = parseInt(e.target.value, 10); setMonthsManual(isNaN(v) ? 0 : Math.max(0, Math.min(72, v))); } }), h("button", { type: "button", "aria-label": "Un mes más", onClick: function () { setMonthsManual(Math.min(72, monthsManual + 1)); } }, "+"))) : null,
+            napOptions.length > 1 ? h("div", { className: "cell" }, h("span", { className: "lbl" }, "Siestas hoy", h("small", null, "También se cambia en la pantalla Hoy")), h("div", { className: "seg" }, napOptions.map(function (k) { return h("button", { key: k, type: "button", className: naps === k ? "on" : "", onClick: function () { if (k === naps) return; if (k < loggedNaps) { setSheet(false); setConfirmNaps(k); } else setNaps(k); } }, k === 0 ? "Ninguna" : k === 1 ? "Una" : "Dos"); }))) : null
+          ),
+          h("div", { className: "foot" }, band.label + ". " + band.tip)
+        ),
+        h("section", { className: "sec" },
+          h("h2", null, "Noche"),
+          h("div", { className: "card" },
+            h("div", { className: "cell" }, h("label", { className: "lbl", htmlFor: "bedFloor" }, "Lo más temprano que lo acostamos", h("small", null, p ? "Ideal para su edad hoy: " + fmt(p.idealBed) + " a " + fmt(p.idealBedLate) : "")), h("input", { type: "time", id: "bedFloor", value: bedFloorStr, onChange: function (e) { setBedFloorStr(e.target.value); } })),
+            h("div", { className: "cell" }, h("div", { className: "chips" }, ["20:00", "19:45", "19:30", "19:15", "19:00"].map(function (q) { return h("button", { key: q, type: "button", className: "chip" + (bedFloorStr === q ? " on" : ""), onClick: function () { setBedFloorStr(q); } }, fmt(toMin(q))); }), bedFloorStr ? h("button", { type: "button", className: "chip ghost", onClick: function () { setBedFloorStr(""); } }, "Sin mínimo") : null))
+          ),
+          h("div", { className: "foot" }, "Para bajar la noche de a pocos. Bájalo 15 min cada 3 o 4 días, solo si sigue despertando a las 6 y no se despierta de noche. La cena y la rutina se calculan desde esta hora.")
+        ),
+        h("section", { className: "sec" },
+          h("h2", null, "Apariencia"),
+          h("div", { className: "card" }, h("div", { className: "cell" }, h("span", { className: "lbl" }, "Tema"), h("div", { className: "seg" }, ["auto", "light", "dark"].map(function (t) { return h("button", { key: t, type: "button", className: theme === t ? "on" : "", onClick: function () { setTheme(t); } }, t === "auto" ? "Auto" : t === "light" ? "Claro" : "Oscuro"); }))))
+        ),
+        h("section", { className: "sec" },
+          h("h2", null, "Las reglas para " + band.label),
+          h("div", { className: "card" },
+            cfg.ww.slice(0, naps).map(function (w, i) { return h("div", { className: "cell", key: "ww" + i }, h("span", { className: "lbl" }, naps > 1 ? "Siesta " + (i + 1) : "Siesta"), h("span", { className: "val" }, hrs(w) + " despierto · ~" + durS(cfg.nap[i]))); }),
+            h("div", { className: "cell" }, h("span", { className: "lbl" }, "Noche"), h("span", { className: "val" }, naps === 0 ? hrs(cfg.ww[0]) + " tras despertar" : hrs(cfg.ww[naps]) + " a " + hrs(cfg.ww[naps] + BED_SLACK) + " tras la última siesta")),
+            h("div", { className: "cell" }, h("span", { className: "lbl" }, "Cena"), h("span", { className: "val" }, "1 a 1,5 h antes de dormir")),
+            h("div", { className: "cell" }, h("span", { className: "lbl" }, "Comida antes de dormir"), h("span", { className: "val" }, "siesta − 30 min"))
+          ),
+          h("div", { className: "foot" }, "Si lo ves cansado 20–30 min antes, adelanta. Si está a mil, dale 15 min más. El reloj da el punto de partida; las señales afinan.")
+        ),
+        h("button", { type: "button", className: "pbtn", onClick: resetDay }, "Reiniciar el día de hoy")
+      )
+    );
+  }
+
+  (function () { var s = load(); if (s && s.theme) applyTheme(s.theme); })();
+  function Boundary(props) { React.Component.call(this, props); this.state = { err: null }; }
+  Boundary.prototype = Object.create(React.Component.prototype);
+  Boundary.prototype.constructor = Boundary;
+  Boundary.getDerivedStateFromError = function (err) { return { err: err }; };
+  Boundary.prototype.render = function () {
+    if (!this.state.err) return this.props.children;
+    var self = this;
+    return h("div", { className: "wrap" },
+      h("h1", null, "Leandrito"),
+      h("div", { className: "note warn" }, h("b", null, "Algo falló al mostrar la pantalla"), h("span", null, String(this.state.err && this.state.err.message || this.state.err))),
+      h("div", { className: "chips" },
+        h("button", { type: "button", className: "chip on", onClick: function () { self.setState({ err: null }); } }, "Reintentar"),
+        h("button", { type: "button", className: "chip", onClick: function () { try { var sv = load() || {}; save(Object.assign({}, sv, { wake: "", reals: [], lunch: "", bed: "" })); } catch (e) {} location.reload(); } }, "Reiniciar el día")
+      )
+    );
+  };
+  ReactDOM.createRoot(document.getElementById("root")).render(h(Boundary, null, h(App)));
+})();
+</script>
+
+<script>
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  }
+</script>
+</body>
+</html>
