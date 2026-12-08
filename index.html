@@ -358,7 +358,8 @@
         if (ww0 < cfg.ww[0] - 45) out.warnings.push({ k: "warn", title: "Primera siesta temprana", body: "Solo " + dur(ww0) + " despierto. Riesgo de siesta corta. Mañana córrela 15 min más tarde." });
       }
     });
-    if (out.floored && out.lastAwake > cfg.ww[naps] + 60) out.warnings.push({ k: "info", title: "Tarde larga (" + dur(out.lastAwake) + " despierto)", body: "Para su edad la noche ideal sería " + fmt(out.idealBed) + " a " + fmt(out.idealBedLate) + ". Es normal que lo veas caer de sueño antes de la cena. Mientras bajas el mínimo, mantén la tarde activa y sin coche ni carriola después de las 4." });
+    if (out.floored && out.bed - out.idealBed >= 30) out.warnings.push({ k: "info", action: "lowerFloor", title: "Tu mínimo está " + dur(out.bed - out.idealBed) + " después del ideal", body: "Hoy la noche ideal para su edad es " + fmt(out.idealBed) + " a " + fmt(out.idealBedLate) + ", pero tu ajuste \u201clo más temprano que lo acostamos\u201d está en " + fmt(out.bed) + ". Si lo ves caer antes, acuéstalo sin esperar. Cuando la noche esté estable, baja el mínimo 15 min." });
+    else if (out.floored && out.lastAwake > cfg.ww[naps] + 60) out.warnings.push({ k: "info", title: "Tarde larga (" + dur(out.lastAwake) + " despierto)", body: "Para su edad la noche ideal sería " + fmt(out.idealBed) + " a " + fmt(out.idealBedLate) + ". Es normal que lo veas caer de sueño antes de la cena. Mantén la tarde activa y sin coche ni carriola después de las 4." });
     if (naps > 0 && out.naps[naps - 1].end > 16 * 60) { var ln = out.naps[naps - 1]; out.warnings.push({ k: "warn", title: "Siesta tardía", body: (ln.estimated ? "Si sigue dormido, despiértalo a más tardar a las " + fmt(Math.min(ln.start + cfg.nap[naps - 1] + 30, 16 * 60 + 15)) + ". " : "") + "Después de una siesta que termina pasadas las 4, la noche no se corre más allá de las " + fmt(out.bed) + ": va a tener una tarde más corta de lo usual y eso está bien, hoy le falta sueño." }); }
     if (months >= 12 && out.bed < 18 * 60 + 15) out.warnings.push({ k: "info", title: "Noche antes de las 6:15", body: "A esa hora suele hacer el falso arranque. En la práctica: rutina corta y a la cuna 6:15–6:30 como punto intermedio." });
     if (naps === 0 && months < 48) out.warnings.push({ k: "info", title: "Sin siesta antes de los 4 años", body: "Está bien si la noche se mantiene larga (11.5 h o más). Si lo ves agotado a las 5pm, vuelve a la siesta corta." });
@@ -650,14 +651,14 @@
         var floored = st.next === "bed" && p.floored, limit = floored ? Math.max(tol, p.bed - st.since) : tol, over = awake > limit;
         var target = st.next === "nap" ? st.n.start : p.bed, tl = st.next === "nap" ? (naps > 1 ? "Siesta " + (st.i + 1) : "Siesta") : "A dormir";
         var win = st.next === "nap" ? fmt(st.n.window[0] + 30) + " – " + fmt(st.n.window[1]) : fmt(p.bed) + " – " + fmt(p.bedLate);
-        var sub = rel(target, now) + (floored ? " · ideal " + fmt(p.idealBed) + " · tu mínimo " + fmt(p.bed) : " · aguanta hasta ~" + durS(tol));
+        var sub = rel(target, now) + (floored ? " · según tu mínimo de " + fmt(p.bed) : " · aguanta hasta ~" + durS(tol));
         return h("div", { className: "focus in", key: "awake" + st.i },
           h(Ring, { pct: awake / limit, color: over ? "var(--warn)" : (floored && awake > tol ? "var(--tip)" : "var(--accent)") },
             h("div", { className: "eyebrow" }, h("span", { className: "live" }), "Despierto"),
             h("div", { className: "bigt" }, clock(awake)),
             h("div", { className: "subt" }, "desde las " + fmt(st.since))
           ),
-          h("div", { className: "lead" }, tl + " ", h("b", null, win), h("br"), h("span", { className: "muted" }, sub), over ? h("span", { className: "overmsg" }, "Ya pasó su ventana: a la cuna en cuanto puedas.") : (floored && awake > tol ? h("span", { className: "overmsg", style: { color: "var(--tip)" } }, "Ya pasó la hora ideal; si lo ves caer, acuéstalo antes del mínimo.") : null)),
+          h("div", { className: "lead" }, tl + " ", h("b", null, win), h("br"), h("span", { className: "muted" }, sub), over ? h("span", { className: "overmsg" }, "Ya pasó su ventana: a la cuna en cuanto puedas.") : (floored && awake > tol ? h("span", { className: "overmsg", style: { color: "var(--tip)" } }, "Ya pasó su hora ideal (" + fmt(p.idealBed) + "); si lo ves caer, acuéstalo sin esperar.") : null)),
           h("button", { type: "button", className: "btn primary", onClick: function () { if (st.next === "nap") setReal(st.i, "start", nowRounded()); else setBedStr(nowRounded()); } }, I.moon, st.next === "nap" ? "Se durmió ahora" : "Se durmió (noche)"),
           h("div", { className: "underrow" }, h("button", { type: "button", className: "link", onClick: function () { if (st.next === "nap") editNap(st.i); else editBed(); } }, "Otra hora"), napSeg()),
           st.next === "bed" && naps === 1 && band.configs[2] ? h("button", { type: "button", className: "link small", onClick: function () { setNaps(2); } }, "Se durmió otra vez en la tarde") : null
@@ -687,7 +688,7 @@
       if (!firstWarn) return null;
       return h("button", { type: "button", className: "tip " + firstWarn.k, onClick: function () { setTab("dia"); } },
         h("span", { className: "tipico" }, "!"),
-        h("span", { className: "tiptxt" }, h("b", null, firstWarn.title), " · ", firstWarn.body.split(". ")[0] + "."),
+        h("span", { className: "tiptxt" }, h("b", null, firstWarn.title), firstWarn.action === "lowerFloor" ? " · toca para ajustarlo" : " · " + firstWarn.body.split(". ")[0] + "."),
         h("span", { className: "chev" })
       );
     }
@@ -744,7 +745,8 @@
                 h("div", { className: "stat" }, h("span", { className: "k" }, "Noche"), h("span", { className: "v" }, durS(nightLen)))
               )
             ),
-            p.warnings.map(function (w, i) { return h("div", { className: "aviso " + w.k, key: i }, h("span", { className: "tipico" }, "!"), h("div", null, h("b", null, w.title), h("span", null, w.body))); }),
+            p.warnings.map(function (w, i) { return h("div", { className: "aviso " + w.k, key: i }, h("span", { className: "tipico" }, "!"), h("div", null, h("b", null, w.title), h("span", null, w.body),
+              w.action === "lowerFloor" && bedFloor != null ? h("div", { className: "chips", style: { marginTop: 8 } }, h("button", { type: "button", className: "chip on", onClick: function () { setBedFloorStr(fmt24(bedFloor - 15)); } }, "Bajar el mínimo a " + fmt(bedFloor - 15)), h("button", { type: "button", className: "chip", onClick: function () { setBedFloorStr(""); } }, "Quitar el mínimo")) : null)); }),
             morning.length ? h("section", { className: "sec" }, h("h2", null, "Mañana"), h("div", { className: "card" }, morning.map(eventRow))) : null,
             after.length ? h("section", { className: "sec" }, h("h2", null, "Tarde y noche"), h("div", { className: "card" }, after.map(function (m) { return eventRow(m, events.indexOf(m)); }))) : null,
             h("div", { className: "foot" }, "Toca una fila para ver la nota. Las horas son ventanas: la grande es el inicio, “hasta” es el tope. Se recalcula con cada registro."),
