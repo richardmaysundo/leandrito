@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f1fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14122a" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -16,172 +16,186 @@
 </head>
 <body>
 <title>Horarios de Leandrito</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap">
 <style>
-  /* Layout: one focus card that morphs with the baby's state (awake → asleep → night), a short "next up" list, a log strip; everything else behind a bottom tab bar and sheets. */
+  /* Layout: "Calma" — one ring, one action. Hoy = ring + pills + tip + log cards; Su día = summary + avisos + grouped rows; Días = averages + day cards. Three tabs, sheets for editing. */
   :root {
-    --bg: #f2f2f7; --surface: #ffffff; --fg: #000000; --muted: #8e8e93; --line: #e5e5ea; --fill: #e9e9eb; --fill2: #f2f2f7;
-    --accent: #007aff; --accent-soft: #e5f1ff; --sleep: #5e5ce6; --sleep-deep: #4b49c2; --sleep-soft: #eceafc; --food: #ff9500; --food-soft: #fff1dd;
-    --warn: #ff3b30; --warn-soft: #ffe5e3; --green: #34c759; --night: #1c1c1e; --night-fg: #f2f2f7; --scrim: rgba(0,0,0,0.35);
-    --shadow: 0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.05);
-    --tabbar: rgba(249,249,249,0.86);
-    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "Segoe UI", Roboto, system-ui, sans-serif;
+    --bg: #f3f1fb; --surface: #ffffff; --fg: #1e1b2e; --muted: #7b76a0; --line: #e9e6f7; --fill: #e4e0f6; --fill2: #f3f1fb;
+    --accent: #6c63ff; --accent-deep: #5b53e6; --accent-soft: #eeecfb; --mint: #2fbf8f; --food: #f5a524;
+    --warn: #e5484d; --warn-soft: #fde7e7; --tip: #c77d00; --tip-soft: #fff4df; --green: #34c759; --green-soft: #e3f8e9; --night: #1e1b2e; --night-fg: #f3f1fb;
+    --shadow: 0 2px 12px rgba(60,50,120,0.07); --scrim: rgba(30,27,46,0.4); --tabbar: rgba(255,255,255,0.92);
+    --font: "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
     --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #000000; --surface: #1c1c1e; --fg: #ffffff; --muted: #8d8d93; --line: #38383a; --fill: #3a3a3c; --fill2: #2c2c2e;
-      --accent: #0a84ff; --accent-soft: #0e2a4a; --sleep: #6e6cf0; --sleep-deep: #5553d6; --sleep-soft: #26254a; --food: #ff9f0a; --food-soft: #3d2a0c;
-      --warn: #ff453a; --warn-soft: #3f1d1a; --green: #30d158; --night: #0f0f14; --night-fg: #e5e5ea; --scrim: rgba(0,0,0,0.6); --shadow: none; --tabbar: rgba(22,22,24,0.86);
+      --bg: #14122a; --surface: #1f1c3a; --fg: #f2f0ff; --muted: #a09bc8; --line: #2d2950; --fill: #2d2950; --fill2: #262245;
+      --accent: #8f88ff; --accent-deep: #a29cff; --accent-soft: #2a2657; --mint: #4fd3a6; --food: #ffb347;
+      --warn: #ff6b6b; --warn-soft: #3f1d1f; --tip: #f5b74a; --tip-soft: #3a2d12; --green: #30d158; --green-soft: #113a21; --night: #0b0a18; --night-fg: #f2f0ff;
+      --shadow: none; --scrim: rgba(0,0,0,0.6); --tabbar: rgba(20,18,42,0.92);
       color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
-    --bg: #000000; --surface: #1c1c1e; --fg: #ffffff; --muted: #8d8d93; --line: #38383a; --fill: #3a3a3c; --fill2: #2c2c2e;
-    --accent: #0a84ff; --accent-soft: #0e2a4a; --sleep: #6e6cf0; --sleep-deep: #5553d6; --sleep-soft: #26254a; --food: #ff9f0a; --food-soft: #3d2a0c;
-    --warn: #ff453a; --warn-soft: #3f1d1a; --green: #30d158; --night: #0f0f14; --night-fg: #e5e5ea; --scrim: rgba(0,0,0,0.6); --shadow: none; --tabbar: rgba(22,22,24,0.86);
+    --bg: #14122a; --surface: #1f1c3a; --fg: #f2f0ff; --muted: #a09bc8; --line: #2d2950; --fill: #2d2950; --fill2: #262245;
+    --accent: #8f88ff; --accent-deep: #a29cff; --accent-soft: #2a2657; --mint: #4fd3a6; --food: #ffb347;
+    --warn: #ff6b6b; --warn-soft: #3f1d1f; --tip: #f5b74a; --tip-soft: #3a2d12; --green: #30d158; --green-soft: #113a21; --night: #0b0a18; --night-fg: #f2f0ff;
+    --shadow: none; --scrim: rgba(0,0,0,0.6); --tabbar: rgba(20,18,42,0.92);
     color-scheme: dark;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html { height: 100%; }
-  body {
-    background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 17px; line-height: 1.35; -webkit-font-smoothing: antialiased;
-    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-    padding-block: 8px calc(96px + env(safe-area-inset-bottom, 0px));
-  }
+  body { background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 16px; line-height: 1.35; -webkit-font-smoothing: antialiased;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 8px calc(100px + env(safe-area-inset-bottom, 0px)); }
   button { font: inherit; color: inherit; border: none; background: none; cursor: pointer; padding: 0; }
-  .wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+  :where(button, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
 
-  .top { max-width: 520px; margin: 0 auto 18px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding-top: 6px; }
-  .top h1 { font-size: 34px; font-weight: 800; letter-spacing: -0.6px; margin: 0; line-height: 1; }
-  .top .sub { color: var(--muted); font-size: 14px; margin-top: 6px; }
-  .iconbtn { width: 38px; height: 38px; border-radius: 50%; background: var(--fill); display: inline-flex; align-items: center; justify-content: center; flex: none; transition: transform 0.2s var(--ease), background 0.2s; }
+  .top { max-width: 520px; margin: 0 auto 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 6px; }
+  .top h1 { font-size: 30px; font-weight: 900; letter-spacing: -0.6px; margin: 0; line-height: 1; }
+  .eyebrow { font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; display: flex; align-items: center; gap: 6px; }
+  .eyebrow svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .iconbtn { width: 42px; height: 42px; border-radius: 50%; background: var(--surface); box-shadow: var(--shadow); display: inline-flex; align-items: center; justify-content: center; flex: none; transition: transform 0.2s var(--ease); }
   .iconbtn:active { transform: scale(0.92); }
   .iconbtn svg { width: 20px; height: 20px; stroke: var(--fg); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  :where(button, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-  /* focus card */
-  .focus { border-radius: 24px; padding: 22px 20px 18px; background: var(--surface); color: var(--fg); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 14px; overflow: hidden; position: relative;
-    transition: background 0.5s var(--ease), color 0.5s var(--ease); }
-  .focus.asleep { background: var(--sleep); color: #fff; }
-  .focus.night { background: var(--night); color: var(--night-fg); }
-  .focus .eyebrow { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.7; display: flex; align-items: center; gap: 8px; }
-  .focus .eyebrow svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .focus .eyebrow .live { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
-  .focus.asleep .eyebrow .live { background: #fff; }
+  /* ring focus */
+  .morph { display: grid; } .morph > * { grid-area: 1 / 1; }
+  .in { animation: rise 0.45s var(--ease) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px) scale(0.985); } to { opacity: 1; transform: none; } }
+  .focus { display: flex; flex-direction: column; align-items: center; gap: 14px; padding-top: 4px; }
+  .ringwrap { position: relative; width: 232px; height: 232px; }
+  .ring { position: absolute; inset: 0; width: 232px; height: 232px; }
+  .ringin { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0 30px; text-align: center; }
+  .live { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+  .live.mint { background: var(--mint); }
   @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(52,199,89,0.5); } 70% { box-shadow: 0 0 0 8px rgba(52,199,89,0); } 100% { box-shadow: 0 0 0 0 rgba(52,199,89,0); } }
-  .focus .big { font-size: 40px; font-weight: 800; letter-spacing: -1px; line-height: 1; font-variant-numeric: tabular-nums; }
-  .focus .big small { font-size: 18px; font-weight: 600; letter-spacing: -0.2px; margin-left: 4px; opacity: 0.8; }
-  .focus .lead { font-size: 16px; line-height: 1.4; opacity: 0.85; }
-  .focus .lead b { font-weight: 700; opacity: 1; font-variant-numeric: tabular-nums; }
-  .bar { height: 6px; border-radius: 3px; background: var(--fill); overflow: hidden; }
-  .focus.asleep .bar, .focus.night .bar { background: rgba(255,255,255,0.22); }
-  .bar > div { height: 100%; border-radius: 3px; background: var(--accent); transition: width 0.8s var(--ease), background 0.4s; }
-  .bar > div.over { background: var(--warn); }
-  .focus.asleep .bar > div { background: #fff; }
-  .barlbl { display: flex; justify-content: space-between; font-size: 12px; opacity: 0.7; font-variant-numeric: tabular-nums; margin-top: -8px; }
-  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
-  .btn { flex: 1 1 140px; min-height: 50px; border-radius: 14px; font-weight: 600; font-size: 17px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: transform 0.18s var(--ease), background 0.2s, opacity 0.2s; }
-  .btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .bigt { font-size: 48px; font-weight: 900; letter-spacing: -1.5px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .bigq { font-size: 22px; font-weight: 900; letter-spacing: -0.3px; line-height: 1.15; text-wrap: balance; }
+  .subt { font-size: 14px; font-weight: 700; color: var(--muted); }
+  .lead { font-size: 16px; font-weight: 700; text-align: center; line-height: 1.4; max-width: 320px; }
+  .lead b { color: var(--accent-deep); font-weight: 900; }
+  .lead .muted { font-size: 14px; font-weight: 600; color: var(--muted); }
+  .lead .overmsg { display: block; font-size: 14px; color: var(--warn); margin-top: 2px; }
+  .btn { min-height: 56px; border-radius: 20px; font-weight: 800; font-size: 18px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 0 20px; width: 100%; max-width: 420px; transition: transform 0.18s var(--ease), background 0.2s; }
   .btn:active { transform: scale(0.97); }
-  .btn.primary { background: var(--accent); color: #fff; }
-  .focus.asleep .btn.primary { background: #fff; color: var(--sleep-deep); }
-  .focus.night .btn.primary { background: var(--night-fg); color: var(--night); }
-  .btn.block { flex: none; width: 100%; }
-  .btn.secondary { background: var(--fill); color: var(--fg); flex: 0 1 auto; padding: 0 18px; }
-  .focus.asleep .btn.secondary, .focus.night .btn.secondary { background: rgba(255,255,255,0.16); color: inherit; }
+  .btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .btn.primary { background: var(--accent); color: #fff; box-shadow: 0 10px 24px rgba(108,99,255,0.28); }
+  .btn.secondary { background: var(--surface); color: var(--fg); box-shadow: var(--shadow); min-height: 50px; font-size: 16px; }
+  .btn.block { width: 100%; max-width: none; }
+  .underrow { width: 100%; max-width: 420px; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0 6px; flex-wrap: wrap; }
+  .link { color: var(--accent-deep); font-weight: 800; font-size: 15px; padding: 6px 0; }
+  .link.small { font-size: 14px; }
+  .segrow { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .seg { display: inline-flex; background: var(--fill); border-radius: 999px; padding: 3px; gap: 2px; align-items: center; }
+  .seg button { font-size: 13px; font-weight: 800; padding: 5px 12px; border-radius: 999px; color: var(--muted); white-space: nowrap; transition: background 0.25s var(--ease), color 0.2s; }
+  .seg button.on { background: var(--surface); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .seg input[type="number"] { background: transparent; padding: 4px; width: 56px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .chip { font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums; padding: 9px 14px; border-radius: 999px; background: var(--fill); color: var(--fg); transition: transform 0.18s var(--ease), background 0.2s, color 0.2s; }
+  .chips.center { justify-content: center; }
+  .chip { font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; padding: 9px 14px; border-radius: 999px; background: var(--fill); color: var(--fg); transition: transform 0.18s var(--ease), background 0.2s; }
   .chip:active { transform: scale(0.95); }
   .chip.on { background: var(--accent); color: #fff; }
-  .chip.ghost { background: transparent; color: var(--accent); padding: 6px 8px; }
-  .focus.asleep .chip.ghost, .focus.night .chip.ghost { color: inherit; opacity: 0.85; }
-  .seg { display: inline-flex; background: var(--fill); border-radius: 10px; padding: 2px; gap: 2px; align-items: center; }
-  .focus.asleep .seg, .focus.night .seg { background: rgba(255,255,255,0.16); }
-  .seg button { font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 8px; white-space: nowrap; transition: background 0.25s var(--ease), box-shadow 0.25s; }
-  .seg button.on { background: var(--surface); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
-  .segrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; opacity: 0.9; flex-wrap: wrap; }
+  .chip.ghost { background: transparent; color: var(--accent-deep); padding: 6px 8px; }
 
-  /* morph */
-  .morph { display: grid; }
-  .morph > * { grid-area: 1 / 1; }
-  .in { animation: rise 0.42s var(--ease) both; }
-  @keyframes rise { from { opacity: 0; transform: translateY(10px) scale(0.985); } to { opacity: 1; transform: none; } }
-  .fade { animation: fade 0.35s var(--ease) both; }
-  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  .pills { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 8px 11px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow); font-size: 12.5px; font-weight: 800; white-space: nowrap; transition: transform 0.18s var(--ease); }
+  .pill:active { transform: scale(0.95); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; } .dot.sleep { background: var(--accent); } .dot.food { background: var(--food); }
 
-  /* sections */
+  .tip { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 16px; background: var(--tip-soft); color: var(--fg); text-align: left; width: 100%; }
+  .tip.warn { background: var(--warn-soft); } .tip.warn .tipico { background: var(--warn); }
+  .tip.small { padding: 8px 10px; border-radius: 12px; font-size: 12px; }
+  .tipico { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--tip); color: #fff; font-weight: 900; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+  .tiptxt { flex: 1; font-size: 13px; font-weight: 700; line-height: 1.35; min-width: 0; }
+  .tiptxt b { font-weight: 900; }
+  .chev { width: 8px; height: 8px; border-right: 2px solid var(--tip); border-bottom: 2px solid var(--tip); transform: rotate(-45deg); flex: none; margin-right: 4px; }
+  .aviso { display: flex; gap: 12px; padding: 14px 16px; border-radius: 20px; background: var(--tip-soft); }
+  .aviso.warn { background: var(--warn-soft); } .aviso.warn .tipico { background: var(--warn); }
+  .aviso > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .aviso b { font-size: 15px; font-weight: 900; } .aviso span:not(.tipico) { font-size: 13px; font-weight: 600; color: var(--muted); line-height: 1.4; }
+
   .sec { display: flex; flex-direction: column; gap: 8px; }
-  .sec h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0; padding: 0 4px; font-weight: 600; display: flex; justify-content: space-between; align-items: baseline; }
-  .sec h2 button { color: var(--accent); text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 500; }
-  .card { background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); overflow: hidden; }
+  .sec h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 0; padding: 0 4px; font-weight: 800; }
+  .card { background: var(--surface); border-radius: 20px; box-shadow: var(--shadow); overflow: hidden; }
+  .card.pad { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .logcards { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+  .logcards::-webkit-scrollbar { display: none; }
+  .logcard { flex: 1 0 auto; min-width: 110px; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); text-align: left; transition: transform 0.18s var(--ease); }
+  .logcard:active { transform: scale(0.96); }
+  .logcard .k { font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .logcard .v { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .logcard.empty { background: transparent; box-shadow: none; border: 1.5px dashed var(--fill); }
+  .logcard.empty .v { color: var(--accent-deep); font-size: 15px; }
+
+  .strip { display: flex; height: 14px; border-radius: 7px; overflow: hidden; }
+  .strip.thin { height: 10px; border-radius: 5px; }
+  .strip > div { transition: width 0.6s var(--ease); }
+  .strip .awake { background: var(--fill); } .strip .asleep { background: var(--accent); } .strip .night { background: var(--night); }
+  .ticks { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .stat { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 14px; background: var(--fill2); min-width: 0; }
+  .stat.card { background: var(--surface); }
+  .stat .k { font-size: 12px; font-weight: 700; color: var(--muted); } .stat .v { font-size: 18px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; } .stat .s { font-size: 11px; font-weight: 700; color: var(--muted); } .stat .s.tipc { color: var(--tip); }
+
+  .row + .row { border-top: 1px solid var(--line); }
+  .row.next { background: var(--accent-soft); }
+  .row.past { opacity: 0.55; }
+  .rowbtn { width: 100%; display: flex; align-items: center; gap: 12px; padding: 11px 16px; min-height: 46px; text-align: left; }
+  .rowbtn .t { width: 54px; flex: none; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .row.next .rowbtn .t { color: var(--accent-deep); }
+  .rowbtn .l { flex: 1; min-width: 0; font-size: 15px; font-weight: 700; }
+  .row.next .rowbtn .l { font-weight: 800; }
+  .until { font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .badge { padding: 3px 9px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 800; white-space: nowrap; }
+  .badge.real { background: var(--green-soft); color: #1f8f45; }
+  .note { padding: 0 16px 12px 82px; font-size: 13px; font-weight: 600; color: var(--muted); line-height: 1.4; animation: rise 0.25s var(--ease) both; }
+  .foot { font-size: 12px; font-weight: 600; color: var(--muted); padding: 0 4px; line-height: 1.4; }
+  .empty { padding: 28px 16px; text-align: center; color: var(--muted); font-size: 15px; font-weight: 700; }
+  .daycard { gap: 10px; }
+  .dayhead { display: flex; justify-content: space-between; align-items: baseline; }
+  .dayhead b { font-size: 16px; font-weight: 900; } .dayhead span { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .daygrid { display: grid; grid-template-columns: 1fr 1.7fr 1fr 1.1fr; gap: 6px; font-variant-numeric: tabular-nums; }
+  .daygrid > div { display: flex; flex-direction: column; min-width: 0; }
+  .daygrid .k { font-size: 11px; font-weight: 700; color: var(--muted); } .daygrid .v { font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
   .cell { display: flex; align-items: center; gap: 12px; padding: 12px 16px; min-height: 50px; width: 100%; text-align: left; }
-  .cell + .cell { border-top: 0.5px solid var(--line); }
-  .cell .lbl { flex: 1; min-width: 0; font-size: 16px; font-weight: 500; } .cell .lbl small { display: block; font-size: 13px; color: var(--muted); font-weight: 400; margin-top: 1px; }
-  .cell .val { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 15px; text-align: right; white-space: nowrap; }
-  .cell .val.strong { color: var(--fg); font-weight: 600; font-size: 16px; }
-  .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; } .dot.sleep { background: var(--sleep); } .dot.food { background: var(--food); }
-  .tcol { width: 82px; flex: none; font-weight: 600; font-variant-numeric: tabular-nums; font-size: 15px; line-height: 1.15; white-space: nowrap; }
-  .tcol small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
-  .cell.past { opacity: 0.45; } .cell.next { background: var(--accent-soft); }
-  .pill { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 7px; border-radius: 999px; background: var(--accent); color: #fff; }
-  .pill.real { background: var(--green); }
-  .note { border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.4; display: flex; flex-direction: column; gap: 2px; }
-  .note.warn { background: var(--warn-soft); } .note.info { background: var(--accent-soft); } .note b { font-weight: 600; }
-  .logchips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 4px 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-  .logchips::-webkit-scrollbar { display: none; }
-  .logchip { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); font-size: 14px; transition: transform 0.18s var(--ease); }
-  .logchip:active { transform: scale(0.96); }
-  .logchip b { font-weight: 600; font-variant-numeric: tabular-nums; }
-  .logchip.empty { color: var(--muted); border: 1px dashed var(--line); background: transparent; box-shadow: none; }
+  .cell + .cell { border-top: 1px solid var(--line); }
+  .cell .lbl { flex: 1; min-width: 0; font-size: 15px; font-weight: 700; } .cell .lbl small { display: block; font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 1px; }
+  .cell .val { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 700; text-align: right; white-space: nowrap; }
 
-  .strip { display: flex; height: 30px; border-radius: 9px; overflow: hidden; font-size: 11px; font-weight: 600; }
-  .strip > div { display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; min-width: 0; padding: 0 4px; transition: width 0.6s var(--ease); }
-  .strip .awake { background: var(--accent-soft); color: var(--accent); } .strip .asleep { background: var(--sleep); color: #fff; } .strip .night { background: var(--night); color: var(--night-fg); }
-  .ticks { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; padding: 0 2px; }
-  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .stat { background: var(--fill2); border-radius: 12px; padding: 10px 12px; min-width: 0; }
-  .stat .k { font-size: 12px; color: var(--muted); } .stat .v { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .pad { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
-  .foot { font-size: 13px; color: var(--muted); padding: 0 4px; line-height: 1.4; }
-  .empty { padding: 28px 16px; text-align: center; color: var(--muted); font-size: 15px; }
-
-  /* tab bar */
-  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--tabbar); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border-top: 0.5px solid var(--line);
-    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-top: 6px; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--tabbar); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border-top: 1px solid var(--line);
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-top: 8px; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
   .tabs { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); }
-  .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 500; color: var(--muted); padding: 4px 0; transition: color 0.25s var(--ease); }
-  .tab svg { width: 26px; height: 26px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.3s var(--ease); }
-  .tab.on { color: var(--accent); } .tab.on svg { transform: translateY(-1px) scale(1.06); }
-  .tab:active svg { transform: scale(0.9); }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; font-weight: 800; color: var(--muted); padding: 4px 0; transition: color 0.25s var(--ease); }
+  .tab svg { width: 26px; height: 26px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.3s var(--ease); }
+  .tab.on { color: var(--accent-deep); } .tab.on svg { transform: translateY(-1px) scale(1.06); }
 
-  /* sheet */
   .scrim { position: fixed; inset: 0; background: var(--scrim); z-index: 30; opacity: 0; transition: opacity 0.3s var(--ease); }
   .scrim.show { opacity: 1; }
-  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; background: var(--bg); border-radius: 22px 22px 0 0; max-height: 90%; overflow-y: auto; transform: translateY(100%); transition: transform 0.38s var(--ease);
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; background: var(--bg); border-radius: 24px 24px 0 0; max-height: 90%; overflow-y: auto; transform: translateY(100%); transition: transform 0.38s var(--ease);
     padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 8px calc(24px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 16px; }
   .sheet.show { transform: none; }
   .sheet.small { background: var(--surface); }
   .grab { width: 36px; height: 5px; border-radius: 3px; background: var(--fill); margin: 0 auto 2px; }
-  .sheet h3 { font-size: 22px; font-weight: 700; margin: 0; display: flex; justify-content: space-between; align-items: center; letter-spacing: -0.3px; }
-  .sheet h3 button { color: var(--accent); font-weight: 600; font-size: 17px; }
-  .sheet .hint { color: var(--muted); font-size: 14px; margin-top: -8px; line-height: 1.4; }
+  .sheet h3 { font-size: 22px; font-weight: 900; margin: 0; display: flex; justify-content: space-between; align-items: center; letter-spacing: -0.3px; }
+  .sheet h3 button { color: var(--accent-deep); font-weight: 800; font-size: 16px; }
+  .sheet .hint { color: var(--muted); font-size: 14px; font-weight: 600; margin-top: -8px; line-height: 1.4; }
   .timebig { display: flex; justify-content: center; }
   .field { display: flex; flex-direction: column; gap: 10px; padding: 12px 0; }
-  .field + .field { border-top: 0.5px solid var(--line); }
-  .flabel { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); display: flex; justify-content: space-between; }
-  .flabel span { font-weight: 400; text-transform: none; letter-spacing: 0; }
-  input[type="time"], input[type="date"], input[type="number"] { font: inherit; font-weight: 600; font-variant-numeric: tabular-nums; padding: 8px 12px; border: none; border-radius: 12px; background: var(--fill); color: var(--fg); min-width: 0; max-width: 100%; }
-  input[type="time"].huge { font-size: 34px; font-weight: 700; padding: 10px 18px; letter-spacing: -0.5px; }
+  .field + .field { border-top: 1px solid var(--line); }
+  .flabel { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); display: flex; justify-content: space-between; }
+  .flabel span { font-weight: 600; text-transform: none; letter-spacing: 0; }
+  input[type="time"], input[type="date"], input[type="number"] { font: inherit; font-weight: 800; font-variant-numeric: tabular-nums; padding: 8px 12px; border: none; border-radius: 12px; background: var(--fill); color: var(--fg); min-width: 0; max-width: 100%; }
+  input[type="time"].huge { font-size: 34px; font-weight: 900; padding: 10px 18px; letter-spacing: -0.5px; }
   input[type="number"] { width: 64px; text-align: center; -moz-appearance: textfield; }
   input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
-  .seg input[type="number"] { background: transparent; padding: 4px; }
-  .danger { color: var(--warn); font-weight: 500; text-align: center; padding: 12px; }
-  .pbtn { width: 100%; background: var(--surface); color: var(--warn); font-weight: 500; padding: 14px; border-radius: 16px; }
+  .danger { color: var(--warn); font-weight: 800; text-align: center; padding: 12px; }
+  .pbtn { width: 100%; background: var(--surface); color: var(--warn); font-weight: 800; padding: 14px; border-radius: 16px; box-shadow: var(--shadow); }
 
   .view { animation: view 0.32s var(--ease) both; }
   @keyframes view { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-
-  @media (max-width: 380px) { .focus .big { font-size: 34px; } .top h1 { font-size: 30px; } }
+  @media (max-width: 380px) { .ringwrap, .ring { width: 208px; height: 208px; } .bigt { font-size: 42px; } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 
@@ -353,6 +367,7 @@
 
 
 
+
   function durS(m) { m = Math.round(m); var hh = Math.floor(m / 60), mm = m % 60; if (hh === 0) return mm + " min"; return hh + " h" + (mm ? " " + pad(mm) : ""); }
   function nowRounded() { return fmt24(round5(nowMin())); }
   function rel(t, now) { var d = t - now; if (Math.abs(d) < 1) return "ahora"; if (d > 0) return "en " + durS(d); return "hace " + durS(-d); }
@@ -462,7 +477,7 @@
     useEffect(function () {
       var d = today(), hist = Object.assign({}, history);
       if (wakeStr) {
-        hist[d] = { wake: wakeStr, reals: reals, naps: naps, bed: bedActual != null ? bedActual : (p ? p.bed : null), bedReal: bedActual != null, lunch: lunchStr, napsOut: p ? p.naps.map(function (n) { return { start: n.start, end: n.end, estimated: n.estimated, startReal: n.startReal }; }) : [] };
+        hist[d] = { wake: wakeStr, reals: reals, naps: naps, bed: bedActual != null ? bedActual : (p ? p.bed : null), bedReal: bedActual != null, lunch: lunchStr, warn: p && p.warnings.length ? p.warnings[0].title : null, napsOut: p ? p.naps.map(function (n) { return { start: n.start, end: n.end, estimated: n.estimated, startReal: n.startReal }; }) : [] };
         var keys = Object.keys(hist).sort(); while (keys.length > 4) { delete hist[keys.shift()]; }
         setHistory(hist);
       }
@@ -586,159 +601,200 @@
       setTimeout(function () { setPdfMsg(""); }, 5000);
     }
 
-    // ---- focus card ----
-    function focusCard() {
-      if (st.kind === "start") return h("div", { className: "focus in", key: "start" },
-        h("div", { className: "eyebrow" }, I.sun, "Buenos días"),
-        h("div", { className: "big", style: { fontSize: 28, letterSpacing: "-0.5px" } }, "¿A qué hora despertó?"),
-        h("div", { className: "chips" },
-          ["05:30", "06:00", "06:30", "07:00"].map(function (q) { return h("button", { key: q, type: "button", className: "chip", onClick: function () { setWakeStr(q); } }, fmt(toMin(q))); }),
-          h("button", { type: "button", className: "chip ghost", onClick: editWake }, "Otra hora")
+
+    // ---- helpers for this UI ----
+    var _xr = useState(null), openRow = _xr[0], setOpenRow = _xr[1];
+    function clock(m) { m = Math.max(0, Math.round(m)); var hh = Math.floor(m / 60), mm = m % 60; return hh + ":" + pad(mm); }
+    function Ring(props) {
+      var r = 102, c = 2 * Math.PI * r, pct = Math.max(0, Math.min(1, props.pct || 0));
+      return h("div", { className: "ringwrap" },
+        h("svg", { viewBox: "0 0 232 232", className: "ring", "aria-hidden": "true" },
+          h("circle", { cx: 116, cy: 116, r: r, fill: "none", stroke: "var(--fill)", strokeWidth: 16 }),
+          h("circle", { cx: 116, cy: 116, r: r, fill: "none", stroke: props.color, strokeWidth: 16, strokeLinecap: "round", strokeDasharray: c, strokeDashoffset: c * (1 - pct), transform: "rotate(-90 116 116)", style: { transition: "stroke-dashoffset 0.9s var(--ease), stroke 0.5s" } })
         ),
-        h("div", { className: "actions" }, h("button", { type: "button", className: "btn primary", onClick: function () { setWakeStr(nowRounded()); } }, "Despertó ahora"))
+        h("div", { className: "ringin" }, props.children)
+      );
+    }
+    var firstWarn = p && p.warnings.length ? p.warnings[0] : null;
+
+    // ---- focus (ring) ----
+    function focusBlock() {
+      if (st.kind === "start") return h("div", { className: "focus in", key: "start" },
+        h(Ring, { pct: 0, color: "var(--accent)" },
+          h("div", { className: "eyebrow" }, "Buenos días"),
+          h("div", { className: "bigq" }, "¿A qué hora despertó?")
+        ),
+        h("div", { className: "chips center" },
+          ["05:30", "06:00", "06:30", "07:00"].map(function (q) { return h("button", { key: q, type: "button", className: "chip", onClick: function () { setWakeStr(q); } }, fmt(toMin(q))); })
+        ),
+        h("button", { type: "button", className: "btn primary", onClick: function () { setWakeStr(nowRounded()); } }, I.sun, "Despertó ahora"),
+        h("div", { className: "underrow" }, h("button", { type: "button", className: "link", onClick: editWake }, "Otra hora"))
       );
 
       if (st.kind === "asleep") {
-        var n = st.n, slept = Math.max(0, now - n.start), ratio = Math.min(1, slept / cfg.nap[st.i]);
-        return h("div", { className: "focus asleep in", key: "asleep" + st.i },
-          h("div", { className: "eyebrow" }, h("span", { className: "live" }), naps > 1 ? "Siesta " + (st.i + 1) : "Siesta"),
-          h("div", { className: "big" }, durS(slept), h("small", null, "dormido")),
-          h("div", { className: "lead" }, "Desde las ", h("b", null, fmt(n.start)), ". Lo normal a esta edad: " + durS(cfg.nap[st.i]) + (cfg.cap && st.i === 0 ? ", despiértalo si pasa de ahí." : ".")),
-          h("div", { className: "bar" }, h("div", { style: { width: (ratio * 100) + "%" } })),
-          napSeg(),
-          h("div", { className: "actions" },
-            h("button", { type: "button", className: "btn primary", onClick: function () { setReal(st.i, "end", nowRounded()); } }, I.sun, "Despertó ahora"),
-            h("button", { type: "button", className: "btn secondary", onClick: function () { editNapEnd(st.i); } }, "Otra hora")
+        var n = st.n, slept = Math.max(0, now - n.start);
+        return h("div", { className: "focus in", key: "asleep" + st.i },
+          h(Ring, { pct: slept / cfg.nap[st.i], color: "var(--mint)" },
+            h("div", { className: "eyebrow" }, h("span", { className: "live mint" }), naps > 1 ? "Siesta " + (st.i + 1) : "Dormido"),
+            h("div", { className: "bigt" }, clock(slept)),
+            h("div", { className: "subt" }, "desde las " + fmt(n.start))
           ),
-          h("div", { className: "chips" }, h("button", { type: "button", className: "chip ghost", onClick: function () { editNapStart(st.i); } }, "Corregir horas"))
+          h("div", { className: "lead" }, "Lo normal a esta edad: ", h("b", null, durS(cfg.nap[st.i])), cfg.cap && st.i === 0 ? h("span", null, " · despiértalo si pasa de ahí") : null),
+          h("button", { type: "button", className: "btn primary", onClick: function () { setReal(st.i, "end", nowRounded()); } }, I.sun, "Despertó ahora"),
+          h("div", { className: "underrow" }, h("button", { type: "button", className: "link", onClick: function () { editNap(st.i); } }, "Corregir horas"), napSeg())
         );
       }
 
       if (st.kind === "awake") {
         var awake = Math.max(0, now - st.since), limit = cfg.ww[st.i], over = awake > limit;
-        var target = st.next === "nap" ? st.n.start : p.bed, targetLabel = st.next === "nap" ? (naps > 1 ? "Siesta " + (st.i + 1) : "Siesta") : "A dormir";
-        var win = st.next === "nap" ? fmt(st.n.window[0] + 30) + " a " + fmt(st.n.window[1]) : fmt(p.bed) + " a " + fmt(p.bedLate);
-        var dinner = st.next === "bed" ? events.filter(function (e) { return e.label === "Cena"; })[0] : null;
-        var rout = st.next === "bed" ? events.filter(function (e) { return e.label === "Rutina de noche"; })[0] : null;
+        var target = st.next === "nap" ? st.n.start : p.bed, tl = st.next === "nap" ? (naps > 1 ? "Siesta " + (st.i + 1) : "Siesta") : "A dormir";
+        var win = st.next === "nap" ? fmt(st.n.window[0] + 30) + " – " + fmt(st.n.window[1]) : fmt(p.bed) + " – " + fmt(p.bedLate);
         return h("div", { className: "focus in", key: "awake" + st.i },
-          h("div", { className: "eyebrow" }, h("span", { className: "live" }), "Despierto"),
-          h("div", { className: "big" }, durS(awake), h("small", null, "desde las " + fmt(st.since))),
-          h("div", { className: "lead" }, targetLabel + (st.next === "nap" ? " sugerida " : " sugerido "), h("b", null, win), " · " + rel(target, now) + (over ? ". Ya pasó su ventana: a la cuna en cuanto puedas." : "")),
-          h("div", { className: "bar" }, h("div", { className: over ? "over" : "", style: { width: (Math.min(1, awake / limit) * 100) + "%" } })),
-          h("div", { className: "barlbl" }, h("span", null, "despertó"), h("span", null, "aguanta ~" + durS(limit))),
-          dinner && rout ? h("div", { className: "segrow" }, h("span", null, "Cena " + fmt(dinner.t) + " – " + fmt(dinner.t2)), h("span", null, "Rutina " + fmt(rout.t))) : null,
-          napSeg(),
-          h("div", { className: "actions" },
-            h("button", { type: "button", className: "btn primary", onClick: function () { if (st.next === "nap") setReal(st.i, "start", nowRounded()); else setBedStr(nowRounded()); } }, I.moon, st.next === "nap" ? "Se durmió ahora" : "Se durmió (noche)"),
-            h("button", { type: "button", className: "btn secondary", onClick: function () { if (st.next === "nap") editNapStart(st.i); else editBed(); } }, "Otra hora")
+          h(Ring, { pct: awake / limit, color: over ? "var(--warn)" : "var(--accent)" },
+            h("div", { className: "eyebrow" }, h("span", { className: "live" }), "Despierto"),
+            h("div", { className: "bigt" }, clock(awake)),
+            h("div", { className: "subt" }, "desde las " + fmt(st.since))
           ),
-          st.next === "bed" && naps === 1 && band.configs[2] ? h("div", { className: "chips" }, h("button", { type: "button", className: "chip ghost", onClick: function () { setNaps(2); } }, "Se durmió otra vez en la tarde")) : null
+          h("div", { className: "lead" }, tl + " ", h("b", null, win), h("br"), h("span", { className: "muted" }, rel(target, now) + " · aguanta hasta ~" + durS(limit)), over ? h("span", { className: "overmsg" }, "Ya pasó su ventana: a la cuna en cuanto puedas.") : null),
+          h("button", { type: "button", className: "btn primary", onClick: function () { if (st.next === "nap") setReal(st.i, "start", nowRounded()); else setBedStr(nowRounded()); } }, I.moon, st.next === "nap" ? "Se durmió ahora" : "Se durmió (noche)"),
+          h("div", { className: "underrow" }, h("button", { type: "button", className: "link", onClick: function () { if (st.next === "nap") editNap(st.i); else editBed(); } }, "Otra hora"), napSeg()),
+          st.next === "bed" && naps === 1 && band.configs[2] ? h("button", { type: "button", className: "link small", onClick: function () { setNaps(2); } }, "Se durmió otra vez en la tarde") : null
         );
       }
 
-      return h("div", { className: "focus night in", key: "night" },
-        h("div", { className: "eyebrow" }, I.moon, "Noche"),
-        h("div", { className: "big" }, fmt(bedActual), h("small", null, "se durmió")),
-        h("div", { className: "lead" }, "Noche de ", h("b", null, durS(nightLen)), " si despierta a las " + fmt(wake) + ". Mañana la app pide la hora de despertar de nuevo."),
-        h("div", { className: "actions" }, h("button", { type: "button", className: "btn primary", onClick: exportPdf }, pdfMsg || "Exportar resumen en PDF"), h("button", { type: "button", className: "btn secondary", onClick: editBed }, "Corregir"))
+      return h("div", { className: "focus in", key: "night" },
+        h(Ring, { pct: 1, color: "var(--night)" },
+          h("div", { className: "eyebrow" }, I.moon, "Noche"),
+          h("div", { className: "bigt" }, fmt(bedActual).replace(/ [ap]m$/, "")),
+          h("div", { className: "subt" }, "se durmió · noche de " + durS(nightLen))
+        ),
+        h("div", { className: "lead" }, "Si despierta a las ", h("b", null, fmt(wake)), " duerme " + durS(nightLen) + ". Mañana la app vuelve a pedir la hora de despertar."),
+        h("button", { type: "button", className: "btn primary", onClick: exportPdf }, pdfMsg || "Exportar resumen en PDF"),
+        h("div", { className: "underrow" }, h("button", { type: "button", className: "link", onClick: editBed }, "Corregir hora"))
       );
     }
 
-    // ---- log chips ----
-    function logStrip() {
+    function pillRow() {
+      if (!p || !upcoming.length) return null;
+      return h("div", { className: "pills" }, upcoming.map(function (m) {
+        return h("button", { key: m.label + m.t, type: "button", className: "pill", onClick: function () { setTab("dia"); setOpenRow(m.label + m.t); } }, h("span", { className: "dot " + m.kind }), m.label.replace("Rutina de noche", "Rutina").replace("Mitad de tarde", "Merienda").replace("Mitad de mañana", "Media mañana") + " " + fmt(m.t).replace(/ [ap]m$/, ""));
+      }));
+    }
+
+    function tipBanner() {
+      if (!firstWarn) return null;
+      return h("button", { type: "button", className: "tip " + firstWarn.k, onClick: function () { setTab("dia"); } },
+        h("span", { className: "tipico" }, "!"),
+        h("span", { className: "tiptxt" }, h("b", null, firstWarn.title), " · ", firstWarn.body.split(". ")[0] + "."),
+        h("span", { className: "chev" })
+      );
+    }
+
+    function logCards() {
       if (!p) return null;
-      var items = [{ label: "Despertó", v: fmt(wake), on: editWake }];
+      var items = [{ k: "Despertó", v: fmt(wake), on: editWake }];
       p.naps.forEach(function (n, i) { var r = reals[i] || {}; var num = naps > 1 ? " " + (i + 1) : "";
-        items.push(r.start ? { label: "Siesta" + num, v: fmt(n.start) + (r.end ? " – " + fmt(n.end) : " – …"), on: function () { editNap(i); } } : { label: "Siesta" + num, v: "sin registrar", empty: true, on: function () { editNapStart(i); } }); });
-      if (months >= 6) items.push(lunchStr ? { label: "Almuerzo", v: fmt(p.lunch), on: editLunch } : { label: "Almuerzo", v: "registrar", empty: true, on: editLunch });
-      items.push(bedStr ? { label: "Noche", v: fmt(bedActual), on: editBed } : { label: "Noche", v: "registrar", empty: true, on: editBed });
-      return h("div", { className: "logchips" }, items.map(function (it, i) { return h("button", { key: i, type: "button", className: "logchip" + (it.empty ? " empty" : ""), onClick: it.on }, h("span", null, it.label), h("b", null, it.v)); }));
+        items.push(r.start ? { k: "Siesta" + num + (r.end ? " · " + durS(n.len) : ""), v: fmt(n.start).replace(/ [ap]m$/, "") + " – " + (r.end ? fmt(n.end).replace(/ [ap]m$/, "") : "…"), on: function () { editNap(i); } } : { k: "Siesta" + num, v: "Anotar", empty: true, on: function () { editNap(i); } }); });
+      if (months >= 6) items.push(lunchStr ? { k: "Almuerzo", v: fmt(p.lunch), on: editLunch } : { k: "Almuerzo", v: "Anotar", empty: true, on: editLunch });
+      items.push(bedStr ? { k: "Noche", v: fmt(bedActual), on: editBed } : { k: "Noche", v: "Anotar", empty: true, on: editBed });
+      return h("section", { className: "sec" }, h("h2", null, "Hoy"),
+        h("div", { className: "logcards" }, items.map(function (it, i) { return h("button", { key: i, type: "button", className: "logcard" + (it.empty ? " empty" : ""), onClick: it.on }, h("span", { className: "k" }, it.k), h("span", { className: "v" }, it.v)); }))
+      );
     }
 
     // ---- views ----
     function viewHoy() {
       return h("div", { className: "view", key: "hoy" },
         h("div", { className: "wrap" },
-          h("div", { className: "morph" }, focusCard()),
-          p && upcoming.length ? h("section", { className: "sec" },
-            h("h2", null, "Siguiente", h("button", { type: "button", onClick: function () { setTab("horarios"); } }, "Ver todo")),
-            h("div", { className: "card" }, upcoming.map(function (m, k) {
-              return h("div", { className: "cell fade", key: m.label + m.t, style: { animationDelay: (k * 40) + "ms" } },
-                h("div", { className: "tcol" }, fmt(m.t), m.t2 ? h("small", null, "a " + fmt(m.t2)) : null),
-                h("span", { className: "dot " + m.kind }),
-                h("span", { className: "lbl" }, m.label, h("small", null, rel(m.t, now)))
-              );
-            }))
-          ) : null,
-          p ? h("section", { className: "sec" }, h("h2", null, "Registro de hoy"), logStrip()) : null,
-          p && p.warnings.length ? h("div", { className: "note " + p.warnings[0].k + " fade" }, h("b", null, p.warnings[0].title), h("span", null, p.warnings[0].body)) : null
+          h("div", { className: "morph" }, focusBlock()),
+          pillRow(),
+          tipBanner(),
+          logCards()
         )
       );
     }
 
-    function viewHorarios() {
-      return h("div", { className: "view", key: "horarios" },
+    function eventRow(m, idx) {
+      var id = m.label + m.t, open = openRow === id, isNext = idx === nextIdx, past = !m.real && (nextIdx === -1 ? bedActual != null : idx < nextIdx);
+      return h("div", { key: id, className: "row" + (isNext ? " next" : "") + (past ? " past" : "") },
+        h("button", { type: "button", className: "rowbtn", "aria-expanded": open, onClick: function () { setOpenRow(open ? null : id); } },
+          h("span", { className: "t" }, fmt(m.t).replace(/ [ap]m$/, "")),
+          h("span", { className: "dot " + m.kind }),
+          h("span", { className: "l" }, m.label),
+          isNext ? h("span", { className: "badge" }, rel(m.t, now)) : (m.real ? h("span", { className: "badge real" }, "real") : (m.t2 ? h("span", { className: "until" }, "hasta " + fmt(m.t2).replace(/ [ap]m$/, "")) : null))
+        ),
+        open && m.note ? h("div", { className: "note" }, m.note) : null
+      );
+    }
+
+    function viewDia() {
+      var morning = events.filter(function (e) { return e.t < 12 * 60; }), after = events.filter(function (e) { return e.t >= 12 * 60; });
+      var bedT = bedActual != null ? bedActual : (p ? p.bed : 0);
+      return h("div", { className: "view", key: "dia" },
         h("div", { className: "wrap" },
           !p ? h("div", { className: "card" }, h("div", { className: "empty" }, "Registra la hora en que despertó para ver el día.")) : h(Frag, null,
-            h("section", { className: "sec" },
-              h("h2", null, "Su día"),
-              h("div", { className: "card" }, h("div", { className: "pad" },
-                h("div", { className: "strip", role: "img", "aria-label": "Barra del día" }, segs.map(function (s, i) { return h("div", { key: i, className: s.c, style: { width: s.w + "%" } }, s.w > 10 ? s.l : ""); })),
-                h("div", { className: "ticks" }, h("span", null, fmt(wake)), p.naps.length ? h("span", null, fmt(p.naps[0].start)) : null, p.naps.length ? h("span", null, fmt(p.naps[p.naps.length - 1].end)) : null, h("span", null, fmt(bedActual != null ? bedActual : p.bed))),
-                h("div", { className: "stats" },
-                  h("div", { className: "stat" }, h("div", { className: "k" }, "Siestas"), h("div", { className: "v" }, naps === 0 ? "—" : durS(totalNap))),
-                  h("div", { className: "stat" }, h("div", { className: "k" }, "Tarde despierto"), h("div", { className: "v" }, durS((bedActual != null ? bedActual : p.bed) - (p.naps.length ? p.naps[p.naps.length - 1].end : wake)))),
-                  h("div", { className: "stat" }, h("div", { className: "k" }, "Noche"), h("div", { className: "v" }, durS(nightLen)))
-                )
-              ))
+            h("div", { className: "card pad" },
+              h("div", { className: "strip" }, segs.map(function (s, i) { return h("div", { key: i, className: s.c, style: { width: s.w + "%" } }); })),
+              h("div", { className: "ticks" }, h("span", null, fmt(wake).replace(/ [ap]m$/, "")), p.naps.length ? h("span", null, fmt(p.naps[0].start).replace(/ [ap]m$/, "")) : null, p.naps.length ? h("span", null, fmt(p.naps[p.naps.length - 1].end).replace(/ [ap]m$/, "")) : null, h("span", null, fmt(bedT).replace(/ [ap]m$/, ""))),
+              h("div", { className: "stats" },
+                h("div", { className: "stat" }, h("span", { className: "k" }, "Siestas"), h("span", { className: "v" }, naps === 0 ? "—" : durS(totalNap))),
+                h("div", { className: "stat" }, h("span", { className: "k" }, "Tarde"), h("span", { className: "v" }, durS(bedT - (p.naps.length ? p.naps[p.naps.length - 1].end : wake)))),
+                h("div", { className: "stat" }, h("span", { className: "k" }, "Noche"), h("span", { className: "v" }, durS(nightLen)))
+              )
             ),
-            h("section", { className: "sec" },
-              h("h2", null, "Horarios", h("button", { type: "button", onClick: exportPdf }, pdfMsg || "Exportar PDF")),
-              h("div", { className: "card" }, events.map(function (m, idx) {
-                var cls = idx === nextIdx ? " next" : (m.real ? "" : (nextIdx === -1 || idx < nextIdx ? " past" : ""));
-                return h("div", { className: "cell" + cls, key: m.label + idx, style: { alignItems: "flex-start" } },
-                  h("div", { className: "tcol" }, fmt(m.t), m.t2 ? h("small", null, "a " + fmt(m.t2)) : null),
-                  h("span", { className: "dot " + m.kind, style: { marginTop: 7 } }),
-                  h("span", { className: "lbl" }, h("span", { style: { display: "inline-flex", gap: 8, alignItems: "center", flexWrap: "wrap" } }, m.label, idx === nextIdx ? h("span", { className: "pill" }, "siguiente") : null, m.real ? h("span", { className: "pill real" }, "real") : null), m.note ? h("small", null, m.note) : null)
-                );
-              })),
-              h("div", { className: "foot" }, "Cada horario es una ventana: la hora grande es el inicio sugerido, la pequeña el tope. Se recalcula con cada registro.")
-            ),
-            p.warnings.length ? h("section", { className: "sec" }, h("h2", null, "Avisos"), p.warnings.map(function (w, i) { return h("div", { className: "note " + w.k, key: i }, h("b", null, w.title), h("span", null, w.body)); })) : null
+            p.warnings.map(function (w, i) { return h("div", { className: "aviso " + w.k, key: i }, h("span", { className: "tipico" }, "!"), h("div", null, h("b", null, w.title), h("span", null, w.body))); }),
+            morning.length ? h("section", { className: "sec" }, h("h2", null, "Mañana"), h("div", { className: "card" }, morning.map(eventRow))) : null,
+            after.length ? h("section", { className: "sec" }, h("h2", null, "Tarde y noche"), h("div", { className: "card" }, after.map(function (m) { return eventRow(m, events.indexOf(m)); }))) : null,
+            h("div", { className: "foot" }, "Toca una fila para ver la nota. Las horas son ventanas: la grande es el inicio, “hasta” es el tope. Se recalcula con cada registro."),
+            h("button", { type: "button", className: "btn secondary block", onClick: exportPdf }, pdfMsg || "Exportar PDF del día")
           )
         )
       );
     }
 
+    function avg(arr) { var xs = arr.filter(function (x) { return x != null && !isNaN(x); }); return xs.length ? xs.reduce(function (a, b) { return a + b; }, 0) / xs.length : null; }
     function viewDias() {
+      var days = pastDays.map(function (k) { return Object.assign({ key: k }, history[k]); });
+      var aWake = avg(days.map(function (d) { return toMin(d.wake); })), aBed = avg(days.map(function (d) { return d.bed; })), aNap = avg(days.map(function (d) { var ns = d.napsOut || []; return ns.length ? ns.reduce(function (a, n) { return a + (n.end - n.start); }, 0) : null; }));
+      var goal = bedFloor != null ? bedFloor : (p ? p.idealBed : null);
       return h("div", { className: "view", key: "dias" },
         h("div", { className: "wrap" },
-          h("section", { className: "sec" },
-            h("h2", null, "Últimos días"),
-            h("div", { className: "card" }, pastDays.length ? pastDays.map(function (k) {
-              var d = history[k]; var ns = (d.napsOut && d.napsOut.length) ? d.napsOut : null;
-              var napTxt = ns ? ns.map(function (n, i) { return (ns.length > 1 ? (i + 1) + ": " : "") + (n.estimated ? (n.startReal ? "durmió " + fmt(n.start) : "sin registro") : fmt(n.start) + " – " + fmt(n.end)); }).join(" · ") : "sin siesta registrada";
-              var nl = d.bed != null && d.wake ? durS((toMin(d.wake) + 24 * 60) - d.bed) : "";
-              return h("div", { className: "cell", key: k, style: { alignItems: "flex-start" } },
-                h("span", { className: "lbl" }, dayLabel(k), h("small", null, "Despertó " + fmt(toMin(d.wake)) + " · Siesta " + napTxt + (d.lunch ? " · Almuerzo " + fmt(toMin(d.lunch)) : ""))),
-                h("span", { className: "val strong" }, d.bed != null ? fmt(d.bed) : "—", h("small", { style: { display: "block", color: "var(--muted)", fontWeight: 400, fontSize: 12 } }, d.bed != null ? (d.bedReal ? "noche · " : "plan · ") + nl : ""))
-              );
-            }) : h("div", { className: "empty" }, "Todavía no hay días anteriores. Mañana aparece hoy aquí.")),
-            h("div", { className: "foot" }, "Se guardan los últimos 3 días en este celular.")
-          )
+          days.length ? h("div", { className: "stats" },
+            h("div", { className: "stat card" }, h("span", { className: "k" }, "Despierta"), h("span", { className: "v" }, aWake != null ? fmt(round5(aWake)).replace(/ [ap]m$/, "") : "—"), h("span", { className: "s" }, "promedio")),
+            h("div", { className: "stat card" }, h("span", { className: "k" }, "Siesta"), h("span", { className: "v" }, aNap != null ? durS(aNap) : "—"), h("span", { className: "s" }, "promedio")),
+            h("div", { className: "stat card" }, h("span", { className: "k" }, "A dormir"), h("span", { className: "v" }, aBed != null ? fmt(round5(aBed)).replace(/ [ap]m$/, "") : "—"), h("span", { className: "s" + (goal != null && aBed != null && aBed > goal + 15 ? " tipc" : "") }, goal != null ? "meta " + fmt(goal).replace(/ [ap]m$/, "") : ""))
+          ) : null,
+          days.length ? days.map(function (d) {
+            var w = toMin(d.wake), ns = d.napsOut || [], bedT = d.bed, total = bedT != null && w != null ? (bedT + 15 - w) : 1, cur = w, sg = [];
+            if (w != null && bedT != null) { ns.forEach(function (n) { sg.push({ c: "awake", w: (n.start - cur) / total * 100 }); sg.push({ c: "asleep", w: (n.end - n.start) / total * 100 }); cur = n.end; }); sg.push({ c: "awake", w: (bedT - cur) / total * 100 }); sg.push({ c: "night", w: 15 / total * 100 }); }
+            var nl = bedT != null && w != null ? durS((w + 24 * 60) - bedT) : null;
+            return h("div", { className: "card pad daycard", key: d.key },
+              h("div", { className: "dayhead" }, h("b", null, dayLabel(d.key)), h("span", null, nl ? "noche " + nl + (d.bedReal ? "" : " (plan)") : "")),
+              sg.length ? h("div", { className: "strip thin" }, sg.map(function (s, i) { return h("div", { key: i, className: s.c, style: { width: s.w + "%" } }); })) : null,
+              h("div", { className: "daygrid" },
+                h("div", null, h("span", { className: "k" }, "Despertó"), h("span", { className: "v" }, w != null ? fmt(w).replace(/ [ap]m$/, "") : "—")),
+                h("div", null, h("span", { className: "k" }, "Siesta"), h("span", { className: "v" }, ns.length ? ns.map(function (n) { return fmt(n.start).replace(/ [ap]m$/, "") + "–" + fmt(n.end).replace(/ [ap]m$/, ""); }).join(" · ") : "—")),
+                h("div", null, h("span", { className: "k" }, "Almuerzo"), h("span", { className: "v" }, d.lunch ? fmt(toMin(d.lunch)).replace(/ [ap]m$/, "") : "—")),
+                h("div", null, h("span", { className: "k" }, "Durmió"), h("span", { className: "v" }, bedT != null ? fmt(bedT) : "—"))
+              ),
+              d.warn ? h("div", { className: "tip small" }, h("span", { className: "tipico" }, "!"), h("span", { className: "tiptxt" }, d.warn)) : null
+            );
+          }) : h("div", { className: "card" }, h("div", { className: "empty" }, "Todavía no hay días anteriores. Mañana aparece hoy aquí.")),
+          h("div", { className: "foot" }, "Se guardan los últimos 3 días en este celular.")
         )
       );
     }
 
+    var titles = { hoy: "Leandrito", dia: "Su día", dias: "Días" };
     return h(Frag, null,
       h("header", { className: "top" },
-        h("div", null, h("h1", null, tab === "hoy" ? "Leandrito" : tab === "horarios" ? "Horarios" : "Días"), h("div", { className: "sub" }, dayLabel(today()) + " · " + ageLabel + (p ? " · " + (naps === 0 ? "sin siesta" : naps === 1 ? "una siesta" : "dos siestas") : ""))),
+        h("div", null, h("div", { className: "eyebrow" }, dayLabel(today()) + " · " + ageLabel + (p ? " · " + (naps === 0 ? "sin siesta" : naps === 1 ? "1 siesta" : "2 siestas") : "")), h("h1", null, titles[tab])),
         h("button", { type: "button", className: "iconbtn", "aria-label": "Ajustes", onClick: function () { setSheet(true); } }, I.gear)
       ),
-      tab === "hoy" ? viewHoy() : tab === "horarios" ? viewHorarios() : viewDias(),
+      tab === "hoy" ? viewHoy() : tab === "dia" ? viewDia() : viewDias(),
 
       h("nav", { className: "tabbar" }, h("div", { className: "tabs" },
-        [["hoy", "Hoy", I.sun], ["horarios", "Horarios", I.list], ["dias", "Días", I.cal]].map(function (t) { return h("button", { key: t[0], type: "button", className: "tab" + (tab === t[0] ? " on" : ""), "aria-current": tab === t[0] ? "page" : undefined, onClick: function () { setTab(t[0]); try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {} } }, t[2], t[1]); })
+        [["hoy", "Hoy", I.sun], ["dia", "Su día", I.list], ["dias", "Días", I.cal]].map(function (t) { return h("button", { key: t[0], type: "button", className: "tab" + (tab === t[0] ? " on" : ""), "aria-current": tab === t[0] ? "page" : undefined, onClick: function () { setTab(t[0]); try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {} } }, t[2], t[1]); })
       )),
 
       h(Sheet, { open: confirmNaps != null, onClose: function () { setConfirmNaps(null); }, title: confirmNaps === 0 ? "¿Sin siesta hoy?" : "¿Pasar a una siesta?", small: true, closeLabel: "Cancelar" },
@@ -805,6 +861,7 @@
   };
   ReactDOM.createRoot(document.getElementById("root")).render(h(Boundary, null, h(App)));
 })();
+
 </script>
 
 <script>
