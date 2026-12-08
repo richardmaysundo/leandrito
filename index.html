@@ -646,16 +646,18 @@
       }
 
       if (st.kind === "awake") {
-        var awake = Math.max(0, now - st.since), limit = cfg.ww[st.i], over = awake > limit;
+        var awake = Math.max(0, now - st.since), tol = cfg.ww[st.i];
+        var floored = st.next === "bed" && p.floored, limit = floored ? Math.max(tol, p.bed - st.since) : tol, over = awake > limit;
         var target = st.next === "nap" ? st.n.start : p.bed, tl = st.next === "nap" ? (naps > 1 ? "Siesta " + (st.i + 1) : "Siesta") : "A dormir";
         var win = st.next === "nap" ? fmt(st.n.window[0] + 30) + " – " + fmt(st.n.window[1]) : fmt(p.bed) + " – " + fmt(p.bedLate);
+        var sub = rel(target, now) + (floored ? " · ideal " + fmt(p.idealBed) + " · tu mínimo " + fmt(p.bed) : " · aguanta hasta ~" + durS(tol));
         return h("div", { className: "focus in", key: "awake" + st.i },
-          h(Ring, { pct: awake / limit, color: over ? "var(--warn)" : "var(--accent)" },
+          h(Ring, { pct: awake / limit, color: over ? "var(--warn)" : (floored && awake > tol ? "var(--tip)" : "var(--accent)") },
             h("div", { className: "eyebrow" }, h("span", { className: "live" }), "Despierto"),
             h("div", { className: "bigt" }, clock(awake)),
             h("div", { className: "subt" }, "desde las " + fmt(st.since))
           ),
-          h("div", { className: "lead" }, tl + " ", h("b", null, win), h("br"), h("span", { className: "muted" }, rel(target, now) + " · aguanta hasta ~" + durS(limit)), over ? h("span", { className: "overmsg" }, "Ya pasó su ventana: a la cuna en cuanto puedas.") : null),
+          h("div", { className: "lead" }, tl + " ", h("b", null, win), h("br"), h("span", { className: "muted" }, sub), over ? h("span", { className: "overmsg" }, "Ya pasó su ventana: a la cuna en cuanto puedas.") : (floored && awake > tol ? h("span", { className: "overmsg", style: { color: "var(--tip)" } }, "Ya pasó la hora ideal; si lo ves caer, acuéstalo antes del mínimo.") : null)),
           h("button", { type: "button", className: "btn primary", onClick: function () { if (st.next === "nap") setReal(st.i, "start", nowRounded()); else setBedStr(nowRounded()); } }, I.moon, st.next === "nap" ? "Se durmió ahora" : "Se durmió (noche)"),
           h("div", { className: "underrow" }, h("button", { type: "button", className: "link", onClick: function () { if (st.next === "nap") editNap(st.i); else editBed(); } }, "Otra hora"), napSeg()),
           st.next === "bed" && naps === 1 && band.configs[2] ? h("button", { type: "button", className: "link small", onClick: function () { setNaps(2); } }, "Se durmió otra vez en la tarde") : null
