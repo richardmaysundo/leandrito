@@ -258,9 +258,9 @@
       tip: "Aquí empieza la transición a una siesta. Si la segunda falla más de la mitad de los días, pasa a una." },
     { from: 15, to: 17, label: "15 a 17 meses", configs: { 1: { ww: [300, 360], nap: [90], short: 75 }, 2: { ww: [240, 210, 225], nap: [60, 45], short: 30, cap: true } }, def: 1,
       tip: "La mayoría ya está en una siesta al mediodía. Las primeras semanas la noche se adelanta mientras se acomoda." },
-    { from: 18, to: 23, label: "18 a 23 meses", configs: { 1: { ww: [315, 330], nap: [105], short: 60 } }, def: 1,
+    { from: 18, to: 23, label: "18 a 23 meses", configs: { 1: { ww: [330, 375], nap: [105], short: 60 } }, def: 1,
       tip: "Una siesta de 1.5 a 2.5 h. La ventana de la mañana se va estirando hacia las 5.5 h." },
-    { from: 24, to: 35, label: "2 años", configs: { 1: { ww: [345, 330], nap: [90], short: 60 } }, def: 1,
+    { from: 24, to: 35, label: "2 años", configs: { 1: { ww: [345, 390], nap: [90], short: 60 } }, def: 1,
       tip: "Siesta de 1 a 2 h. Si la noche se complica, acorta la siesta a 1.5 h antes de quitarla." },
     { from: 36, to: 47, label: "3 años", configs: { 1: { ww: [360, 330], nap: [60], short: 40 }, 0: { ww: [750], nap: [], short: 0 } }, def: 1,
       tip: "Muchos dejan la siesta entre los 3 y 4 años. Los días sin siesta, una hora de juego tranquilo a esa hora y la noche más temprano." },
@@ -462,7 +462,17 @@
     useEffect(function () { var id = setInterval(function () { setNow(nowMin()); }, 15000); return function () { clearInterval(id); }; }, []);
 
     var wake = toMin(wakeStr), bedFloor = null, lunchOverride = toMin(lunchStr), bedActual = toMin(bedStr);
-    var p = useMemo(function () { return wake == null ? null : plan(wake, cfg, months, naps, reals, bedFloor, lunchOverride); }, [wake, cfg, months, naps, reals, bedFloor, lunchOverride]);
+    // personal afternoon window: median of (real bedtime - last nap end) over recent real days, bounded around the rule
+    var personal = useMemo(function () {
+      var diffs = [];
+      Object.keys(history).forEach(function (k) { var d = history[k]; if (!d || !d.bedReal || d.bed == null) return; var ns = d.napsOut || []; if (d.naps !== naps) return; if (ns.length && ns[ns.length - 1].estimated) return; var last = ns.length ? ns[ns.length - 1].end : toMin(d.wake); if (last == null) return; var diff = d.bed - last; if (diff > 60 && diff < 15 * 60) diffs.push(diff); });
+      if (diffs.length < 2) return null;
+      diffs.sort(function (a, b) { return a - b; }); var med = diffs.length % 2 ? diffs[(diffs.length - 1) / 2] : (diffs[diffs.length / 2 - 1] + diffs[diffs.length / 2]) / 2;
+      var rule = cfg.ww[naps], adj = Math.max(-30, Math.min(75, Math.round((med - rule) / 5) * 5));
+      return { adj: adj, days: diffs.length, med: med };
+    }, [history, cfg, naps]);
+    var cfgEff = useMemo(function () { if (!personal || !personal.adj) return cfg; var c = Object.assign({}, cfg); c.ww = cfg.ww.slice(); c.ww[naps] = cfg.ww[naps] + personal.adj; return c; }, [cfg, personal, naps]);
+    var p = useMemo(function () { return wake == null ? null : plan(wake, cfgEff, months, naps, reals, bedFloor, lunchOverride); }, [wake, cfgEff, months, naps, reals, bedFloor, lunchOverride]);
     var events = useMemo(function () {
       if (!p) return [];
       if (bedActual == null) return p.events;
@@ -647,11 +657,11 @@
       }
 
       if (st.kind === "awake") {
-        var awake = Math.max(0, now - st.since), tol = cfg.ww[st.i];
+        var awake = Math.max(0, now - st.since), tol = cfgEff.ww[st.i];
         var floored = st.next === "bed" && p.floored, limit = floored ? Math.max(tol, p.bed - st.since) : tol, over = awake > limit;
         var target = st.next === "nap" ? st.n.start : p.bed, tl = st.next === "nap" ? (naps > 1 ? "Siesta " + (st.i + 1) : "Siesta") : "A dormir";
         var win = st.next === "nap" ? fmt(st.n.window[0] + 30) + " – " + fmt(st.n.window[1]) : fmt(p.bed);
-        var sub = st.next === "nap" ? rel(target, now) + " · aguanta hasta ~" + durS(tol) : rel(target, now) + " · a más tardar " + fmt(p.bedLate);
+        var sub = st.next === "nap" ? rel(target, now) + " · aguanta hasta ~" + durS(tol) : rel(target, now) + " · a más tardar " + fmt(p.bedLate) + (personal && personal.adj ? " · según sus últimos " + personal.days + " días" : "");
         return h("div", { className: "focus in", key: "awake" + st.i },
           h(Ring, { pct: awake / limit, color: over ? "var(--warn)" : (floored && awake > tol ? "var(--tip)" : "var(--accent)") },
             h("div", { className: "eyebrow" }, h("span", { className: "live" }), "Despierto"),
@@ -827,7 +837,7 @@
           h("h2", null, "Las reglas para " + band.label),
           h("div", { className: "card" },
             cfg.ww.slice(0, naps).map(function (w, i) { return h("div", { className: "cell", key: "ww" + i }, h("span", { className: "lbl" }, naps > 1 ? "Siesta " + (i + 1) : "Siesta"), h("span", { className: "val" }, hrs(w) + " despierto · ~" + durS(cfg.nap[i]))); }),
-            h("div", { className: "cell" }, h("span", { className: "lbl" }, "Noche", h("small", null, "ideal · a más tardar")), h("span", { className: "val" }, naps === 0 ? hrs(cfg.ww[0]) + " tras despertar" : hrs(cfg.ww[naps]) + " · " + hrs(cfg.ww[naps] + BED_SLACK) + " tras la última siesta")),
+            h("div", { className: "cell" }, h("span", { className: "lbl" }, "Noche", h("small", null, personal && personal.adj ? "regla " + hrs(cfg.ww[naps]) + " · su patrón " + hrs(cfgEff.ww[naps]) + " (" + personal.days + " días)" : "ideal · a más tardar")), h("span", { className: "val" }, naps === 0 ? hrs(cfgEff.ww[0]) + " tras despertar" : hrs(cfgEff.ww[naps]) + " · " + hrs(cfgEff.ww[naps] + BED_SLACK) + " tras la última siesta")),
             h("div", { className: "cell" }, h("span", { className: "lbl" }, "Cena"), h("span", { className: "val" }, "1 a 1,5 h antes de dormir")),
             h("div", { className: "cell" }, h("span", { className: "lbl" }, "Comida antes de dormir"), h("span", { className: "val" }, "siesta − 30 min"))
           ),

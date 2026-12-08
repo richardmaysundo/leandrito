@@ -1,4 +1,4 @@
-const CACHE = "leandrito-v13";
+const CACHE = "leandrito-v14";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png",
   "./vendor/react.production.min.js", "./vendor/react-dom.production.min.js", "./vendor/jspdf.umd.min.js"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())); });
