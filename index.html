@@ -461,7 +461,7 @@
     useEffect(function () { applyTheme(theme); }, [theme]);
     useEffect(function () { var id = setInterval(function () { setNow(nowMin()); }, 15000); return function () { clearInterval(id); }; }, []);
 
-    var wake = toMin(wakeStr), bedFloor = toMin(bedFloorStr), lunchOverride = toMin(lunchStr), bedActual = toMin(bedStr);
+    var wake = toMin(wakeStr), bedFloor = null, lunchOverride = toMin(lunchStr), bedActual = toMin(bedStr);
     var p = useMemo(function () { return wake == null ? null : plan(wake, cfg, months, naps, reals, bedFloor, lunchOverride); }, [wake, cfg, months, naps, reals, bedFloor, lunchOverride]);
     var events = useMemo(function () {
       if (!p) return [];
@@ -650,15 +650,15 @@
         var awake = Math.max(0, now - st.since), tol = cfg.ww[st.i];
         var floored = st.next === "bed" && p.floored, limit = floored ? Math.max(tol, p.bed - st.since) : tol, over = awake > limit;
         var target = st.next === "nap" ? st.n.start : p.bed, tl = st.next === "nap" ? (naps > 1 ? "Siesta " + (st.i + 1) : "Siesta") : "A dormir";
-        var win = st.next === "nap" ? fmt(st.n.window[0] + 30) + " – " + fmt(st.n.window[1]) : fmt(p.bed) + " – " + fmt(p.bedLate);
-        var sub = rel(target, now) + (floored ? " · según tu mínimo de " + fmt(p.bed) : " · aguanta hasta ~" + durS(tol));
+        var win = st.next === "nap" ? fmt(st.n.window[0] + 30) + " – " + fmt(st.n.window[1]) : fmt(p.bed);
+        var sub = st.next === "nap" ? rel(target, now) + " · aguanta hasta ~" + durS(tol) : rel(target, now) + " · a más tardar " + fmt(p.bedLate);
         return h("div", { className: "focus in", key: "awake" + st.i },
           h(Ring, { pct: awake / limit, color: over ? "var(--warn)" : (floored && awake > tol ? "var(--tip)" : "var(--accent)") },
             h("div", { className: "eyebrow" }, h("span", { className: "live" }), "Despierto"),
             h("div", { className: "bigt" }, clock(awake)),
             h("div", { className: "subt" }, "desde las " + fmt(st.since))
           ),
-          h("div", { className: "lead" }, tl + " ", h("b", null, win), h("br"), h("span", { className: "muted" }, sub), over ? h("span", { className: "overmsg" }, "Ya pasó su ventana: a la cuna en cuanto puedas.") : (floored && awake > tol ? h("span", { className: "overmsg", style: { color: "var(--tip)" } }, "Ya pasó su hora ideal (" + fmt(p.idealBed) + "); si lo ves caer, acuéstalo sin esperar.") : null)),
+          h("div", { className: "lead" }, tl + (st.next === "bed" ? " ideal " : " "), h("b", null, win), h("br"), h("span", { className: "muted" }, sub), over ? h("span", { className: "overmsg" }, "Ya pasó su ventana: a la cuna en cuanto puedas.") : (floored && awake > tol ? h("span", { className: "overmsg", style: { color: "var(--tip)" } }, "Ya pasó su hora ideal (" + fmt(p.idealBed) + "); si lo ves caer, acuéstalo sin esperar.") : null)),
           h("button", { type: "button", className: "btn primary", onClick: function () { if (st.next === "nap") setReal(st.i, "start", nowRounded()); else setBedStr(nowRounded()); } }, I.moon, st.next === "nap" ? "Se durmió ahora" : "Se durmió (noche)"),
           h("div", { className: "underrow" }, h("button", { type: "button", className: "link", onClick: function () { if (st.next === "nap") editNap(st.i); else editBed(); } }, "Otra hora"), napSeg()),
           st.next === "bed" && naps === 1 && band.configs[2] ? h("button", { type: "button", className: "link small", onClick: function () { setNaps(2); } }, "Se durmió otra vez en la tarde") : null
@@ -820,14 +820,6 @@
           h("div", { className: "foot" }, band.label + ". " + band.tip)
         ),
         h("section", { className: "sec" },
-          h("h2", null, "Noche"),
-          h("div", { className: "card" },
-            h("div", { className: "cell" }, h("label", { className: "lbl", htmlFor: "bedFloor" }, "Lo más temprano que lo acostamos", h("small", null, p ? "Ideal para su edad hoy: " + fmt(p.idealBed) + " a " + fmt(p.idealBedLate) : "")), h("input", { type: "time", id: "bedFloor", value: bedFloorStr, onChange: function (e) { setBedFloorStr(e.target.value); } })),
-            h("div", { className: "cell" }, h("div", { className: "chips" }, ["20:00", "19:45", "19:30", "19:15", "19:00"].map(function (q) { return h("button", { key: q, type: "button", className: "chip" + (bedFloorStr === q ? " on" : ""), onClick: function () { setBedFloorStr(q); } }, fmt(toMin(q))); }), bedFloorStr ? h("button", { type: "button", className: "chip ghost", onClick: function () { setBedFloorStr(""); } }, "Sin mínimo") : null))
-          ),
-          h("div", { className: "foot" }, "Para bajar la noche de a pocos. Bájalo 15 min cada 3 o 4 días, solo si sigue despertando a las 6 y no se despierta de noche. La cena y la rutina se calculan desde esta hora.")
-        ),
-        h("section", { className: "sec" },
           h("h2", null, "Apariencia"),
           h("div", { className: "card" }, h("div", { className: "cell" }, h("span", { className: "lbl" }, "Tema"), h("div", { className: "seg" }, ["auto", "light", "dark"].map(function (t) { return h("button", { key: t, type: "button", className: theme === t ? "on" : "", onClick: function () { setTheme(t); } }, t === "auto" ? "Auto" : t === "light" ? "Claro" : "Oscuro"); }))))
         ),
@@ -835,7 +827,7 @@
           h("h2", null, "Las reglas para " + band.label),
           h("div", { className: "card" },
             cfg.ww.slice(0, naps).map(function (w, i) { return h("div", { className: "cell", key: "ww" + i }, h("span", { className: "lbl" }, naps > 1 ? "Siesta " + (i + 1) : "Siesta"), h("span", { className: "val" }, hrs(w) + " despierto · ~" + durS(cfg.nap[i]))); }),
-            h("div", { className: "cell" }, h("span", { className: "lbl" }, "Noche"), h("span", { className: "val" }, naps === 0 ? hrs(cfg.ww[0]) + " tras despertar" : hrs(cfg.ww[naps]) + " a " + hrs(cfg.ww[naps] + BED_SLACK) + " tras la última siesta")),
+            h("div", { className: "cell" }, h("span", { className: "lbl" }, "Noche", h("small", null, "ideal · a más tardar")), h("span", { className: "val" }, naps === 0 ? hrs(cfg.ww[0]) + " tras despertar" : hrs(cfg.ww[naps]) + " · " + hrs(cfg.ww[naps] + BED_SLACK) + " tras la última siesta")),
             h("div", { className: "cell" }, h("span", { className: "lbl" }, "Cena"), h("span", { className: "val" }, "1 a 1,5 h antes de dormir")),
             h("div", { className: "cell" }, h("span", { className: "lbl" }, "Comida antes de dormir"), h("span", { className: "val" }, "siesta − 30 min"))
           ),
