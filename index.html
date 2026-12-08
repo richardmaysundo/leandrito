@@ -446,6 +446,7 @@
     var _bf = useState(saved.bedFloor != null ? saved.bedFloor : "19:45"), bedFloorStr = _bf[0], setBedFloorStr = _bf[1];
     var _th = useState(saved.theme || "auto"), theme = _th[0], setTheme = _th[1];
     var _hi = useState(saved.history || {}), history = _hi[0], setHistory = _hi[1];
+    var _aa = useState(saved.afterAdj != null ? saved.afterAdj : null), afterAdj = _aa[0], setAfterAdj = _aa[1];
     var _tab = useState("hoy"), tab = _tab[0], setTab = _tab[1];
     var _sh = useState(false), sheet = _sh[0], setSheet = _sh[1];
     var _ed = useState(null), editor = _ed[0], setEditor = _ed[1];
@@ -471,7 +472,8 @@
       var rule = cfg.ww[naps], adj = Math.max(-30, Math.min(75, Math.round((med - rule) / 5) * 5));
       return { adj: adj, days: diffs.length, med: med };
     }, [history, cfg, naps]);
-    var cfgEff = useMemo(function () { if (!personal || !personal.adj) return cfg; var c = Object.assign({}, cfg); c.ww = cfg.ww.slice(); c.ww[naps] = cfg.ww[naps] + personal.adj; return c; }, [cfg, personal, naps]);
+    var adjUsed = afterAdj != null ? afterAdj : (personal ? personal.adj : 0);
+    var cfgEff = useMemo(function () { if (!adjUsed) return cfg; var c = Object.assign({}, cfg); c.ww = cfg.ww.slice(); c.ww[naps] = Math.max(180, cfg.ww[naps] + adjUsed); return c; }, [cfg, adjUsed, naps]);
     var p = useMemo(function () { return wake == null ? null : plan(wake, cfgEff, months, naps, reals, bedFloor, lunchOverride); }, [wake, cfgEff, months, naps, reals, bedFloor, lunchOverride]);
     var events = useMemo(function () {
       if (!p) return [];
@@ -492,8 +494,8 @@
         var keys = Object.keys(hist).sort(); while (keys.length > 4) { delete hist[keys.shift()]; }
         setHistory(hist);
       }
-      save({ date: d, wake: wakeStr, reals: reals, lunch: lunchStr, bed: bedStr, dob: dob, months: monthsManual, napsOverride: napsOverride, bedFloor: bedFloorStr, theme: theme, history: hist });
-    }, [wakeStr, reals, lunchStr, bedStr, dob, monthsManual, napsOverride, bedFloorStr, theme, p, naps, bedActual]);
+      save({ date: d, wake: wakeStr, reals: reals, lunch: lunchStr, bed: bedStr, dob: dob, months: monthsManual, napsOverride: napsOverride, bedFloor: bedFloorStr, theme: theme, history: hist, afterAdj: afterAdj });
+    }, [wakeStr, reals, lunchStr, bedStr, dob, monthsManual, napsOverride, bedFloorStr, theme, p, naps, bedActual, afterAdj]);
 
     function setReal(i, field, val) { var copy = reals.slice(); while (copy.length <= i) copy.push({ start: "", end: "" }); copy[i] = Object.assign({}, copy[i]); copy[i][field] = val; if (field === "start" && !val) copy[i].end = ""; setReals(copy); }
     var loggedNaps = reals.filter(function (r) { return r && r.start; }).length;
@@ -661,7 +663,7 @@
         var floored = st.next === "bed" && p.floored, limit = floored ? Math.max(tol, p.bed - st.since) : tol, over = awake > limit;
         var target = st.next === "nap" ? st.n.start : p.bed, tl = st.next === "nap" ? (naps > 1 ? "Siesta " + (st.i + 1) : "Siesta") : "A dormir";
         var win = st.next === "nap" ? fmt(st.n.window[0] + 30) + " – " + fmt(st.n.window[1]) : fmt(p.bed);
-        var sub = st.next === "nap" ? rel(target, now) + " · aguanta hasta ~" + durS(tol) : rel(target, now) + " · a más tardar " + fmt(p.bedLate) + (personal && personal.adj ? " · según sus últimos " + personal.days + " días" : "");
+        var sub = st.next === "nap" ? rel(target, now) + " · aguanta hasta ~" + durS(tol) : rel(target, now) + " · a más tardar " + fmt(p.bedLate) + (afterAdj != null && afterAdj ? " · tu ajuste" : (personal && personal.adj ? " · según sus últimos " + personal.days + " días" : ""));
         return h("div", { className: "focus in", key: "awake" + st.i },
           h(Ring, { pct: awake / limit, color: over ? "var(--warn)" : (floored && awake > tol ? "var(--tip)" : "var(--accent)") },
             h("div", { className: "eyebrow" }, h("span", { className: "live" }), "Despierto"),
@@ -829,6 +831,16 @@
           ),
           h("div", { className: "foot" }, band.label + ". " + band.tip)
         ),
+        naps > 0 ? h("section", { className: "sec" },
+          h("h2", null, "Tarde"),
+          h("div", { className: "card" },
+            h("div", { className: "cell" }, h("span", { className: "lbl" }, "Aguanta tras la última siesta", h("small", null, "Regla para su edad: " + hrs(cfg.ww[naps]) + (afterAdj != null ? " · tu ajuste: " + (afterAdj >= 0 ? "+" : "−") + durS(Math.abs(afterAdj)) : " · automático"))),
+              h("div", { className: "seg" }, h("button", { type: "button", "aria-label": "15 min menos", onClick: function () { setAfterAdj((afterAdj != null ? afterAdj : (personal ? personal.adj : 0)) - 15); } }, "−"), h("span", { style: { padding: "0 8px", fontWeight: 800, fontVariantNumeric: "tabular-nums" } }, durS(cfgEff.ww[naps])), h("button", { type: "button", "aria-label": "15 min más", onClick: function () { setAfterAdj((afterAdj != null ? afterAdj : (personal ? personal.adj : 0)) + 15); } }, "+"))),
+            personal ? h("div", { className: "cell" }, h("span", { className: "lbl" }, "Según sus últimos " + personal.days + " días", h("small", null, "Se durmió ~" + durS(personal.med) + " después de la siesta")), h("button", { type: "button", className: "chip" + (afterAdj === personal.adj ? " on" : ""), onClick: function () { setAfterAdj(personal.adj); } }, "Usar " + durS(cfg.ww[naps] + personal.adj))) : null,
+            afterAdj != null ? h("div", { className: "cell" }, h("span", { className: "lbl" }, "Volver a la regla"), h("button", { type: "button", className: "chip ghost", onClick: function () { setAfterAdj(null); } }, "Automático")) : null
+          ),
+          h("div", { className: "foot" }, "La hora ideal de dormir es la última siesta más este tiempo; el tope es media hora después. Si registras a qué hora se duerme de noche, la app te propone su patrón real aquí.")
+        ) : null,
         h("section", { className: "sec" },
           h("h2", null, "Apariencia"),
           h("div", { className: "card" }, h("div", { className: "cell" }, h("span", { className: "lbl" }, "Tema"), h("div", { className: "seg" }, ["auto", "light", "dark"].map(function (t) { return h("button", { key: t, type: "button", className: theme === t ? "on" : "", onClick: function () { setTheme(t); } }, t === "auto" ? "Auto" : t === "light" ? "Claro" : "Oscuro"); }))))
