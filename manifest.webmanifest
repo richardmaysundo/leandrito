@@ -1,6 +1,6 @@
 {
-  "name": "Horarios de Leandrito",
-  "short_name": "Leandrito",
+  "name": "Horarios de los niños",
+  "short_name": "Horarios",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
